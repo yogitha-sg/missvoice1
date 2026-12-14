@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MissVoice 5.0 | Test AI Sign</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="css/theme.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0f172a;
+  --sidebar:#1e293b;
+  --card:#1e293b;
+  --border:#334155;
+  --cyan:#38bdf8;
+  --text:#f8fafc;
+  --muted:#94a3b8;
+  --inner:#0f172a;
+}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,Helvetica,sans-serif;
+  min-height:100vh;
+}
+.app{display:flex;min-height:100vh}
+
+/* Sidebar */
+.sidebar{
+  width:290px;
+  flex-shrink:0;
+  background:var(--sidebar);
+  border-right:1px solid var(--border);
+  padding:26px;
+  display:flex;
+  flex-direction:column;
+  min-height:100vh;
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  font-size:24px;
+  font-weight:900;
+  margin-bottom:36px;
+  white-space:nowrap;
+}
+.brand i{color:var(--cyan);font-size:29px}
+.nav{display:flex;flex-direction:column;gap:8px}
+.nav a{
+  display:flex;
+  align-items:center;
+  gap:16px;
+  padding:17px;
+  color:#cbd5e1;
+  text-decoration:none;
+  border-radius:13px;
+  font-size:16px;
+  transition:.2s;
+}
+.nav a i{width:18px;color:#94a3b8;font-size:17px}
+.nav a:hover,.nav a.active{
+  background:#243b50;
+  color:var(--cyan);
+}
+.nav a.active i,.nav a:hover i{color:var(--cyan)}
+.profile{
+  margin-top:auto;
+  padding:13px;
+  background:#0f172a;
+  border:1px solid var(--border);
+  border-radius:14px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.avatar{
+  width:44px;height:44px;
+  display:grid;place-items:center;
+  background:var(--cyan);
+  color:#082032;
+  border-radius:10px;
+  font-size:20px;font-weight:bold;
+}
+.profile-info{min-width:0;flex:1}
+.profile-info strong{display:block;font-size:14px;margin-bottom:5px}
+.profile-info span{color:var(--cyan);font-size:12px}
+.profile a{color:var(--muted);text-decoration:none;padding:5px}
+
+/* Main dashboard area */
+.main{flex:1;min-width:0;padding:44px}
+.topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:24px;
+  flex-wrap:wrap;
+  margin-bottom:34px;
+}
+.heading h1{font-size:34px;margin-bottom:10px}
+.heading p{color:#a8bdd8;font-size:16px;line-height:1.5}
+.lang-switcher{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  background:var(--card);
+  border:1px solid var(--border);
+  padding:8px;
+  border-radius:14px;
+}
+.lang-btn{
+  border:0;
+  border-radius:10px;
+  padding:11px 18px;
+  font-size:14px;
+  font-weight:bold;
+  cursor:pointer;
+  background:transparent;
+  color:#cbd5e1;
+  transition:.2s;
+}
+.lang-btn.active{
+  background:var(--cyan);
+  color:#071521;
+}
+.lang-btn:hover:not(.active){
+  background:#243b50;
+  color:white;
+}
+
+.content-grid{
+  display:grid;
+  grid-template-columns:minmax(0,1.65fr) minmax(310px,.95fr);
+  gap:35px;
+  align-items:stretch;
+}
+.panel{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:19px;
+  padding:30px;
+  min-width:0;
+}
+.panel-title{
+  display:flex;align-items:center;gap:12px;
+  font-size:21px;margin-bottom:12px;
+}
+.panel-title i{color:var(--cyan)}
+.subtitle{
+  color:#a8bdd8;
+  font-size:15px;line-height:1.7;
+  margin-bottom:23px;
+}
+.camera-box{
+  position:relative;
+  width:100%;
+  aspect-ratio:4/3;
+  background:#070d17;
+  border:1px solid #334155;
+  border-radius:12px;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+#camera{
+  width:100%;height:100%;
+  object-fit:cover;
+  display:none;
+  transform:scaleX(-1);
+}
+#placeholder{
+  color:#94a3b8;text-align:center;
+  padding:20px;line-height:1.9;
+}
+#placeholder i{
+  display:block;font-size:43px;
+  margin-bottom:15px;color:#64748b;
+}
+.live-label{
+  position:absolute;top:14px;left:14px;
+  background:#1e293be8;color:white;
+  border:1px solid #334155;
+  border-radius:7px;padding:9px 12px;
+  font-size:12px;font-weight:bold;
+}
+.live-sign-badge{
+  position:absolute;top:14px;right:14px;
+  background:#0f172ae8;color:var(--cyan);
+  border:1px solid var(--cyan);
+  border-radius:7px;padding:9px 12px;
+  font-size:12px;font-weight:bold;
+}
+.controls{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+button{
+  border:0;border-radius:10px;
+  padding:15px 20px;font-size:14px;
+  font-weight:bold;cursor:pointer;
+  transition:.2s;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+}
+button:hover:not(:disabled){filter:brightness(1.1)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn-start{background:var(--cyan);color:#071521}
+.btn-stop{background:#a8445b;color:white}
+.btn-speak{background:#10b981;color:#052e16}
+.btn-clear{background:#334155;color:#f8fafc}
+.status-line{
+  margin-top:17px;color:#a8bdd8;
+  font-size:13px;line-height:1.6;
+  overflow-wrap:anywhere;
+}
+.status-line i{margin-right:7px;color:var(--cyan)}
+
+.right-column{display:flex;flex-direction:column;gap:26px}
+.result-panel{
+  border-color:var(--cyan);
+  background:linear-gradient(145deg,#142d45,#0f172a);
+}
+.result-box{
+  min-height:170px;
+  background:#0f172a;
+  border:1px solid var(--border);
+  border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:24px;
+  overflow-wrap:anywhere;
+}
+#sentenceText{
+  color:var(--text);
+  font-size:22px;
+  font-weight:bold;
+  line-height:1.5;
+}
+.live-token-bar{
+  margin-top:14px;
+  padding:12px 16px;
+  border-radius:10px;
+  background:#0f172a;
+  border:1px solid var(--border);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:13px;
+  color:#a8bdd8;
+}
+.live-token-bar strong{
+  color:var(--cyan);
+  font-size:15px;
+  text-transform:uppercase;
+}
+.info-panel h3{font-size:18px;margin-bottom:17px}
+.info-panel h3 i{color:var(--cyan);margin-right:9px}
+.info-panel ul{
+  padding-left:21px;color:#a8bdd8;
+  font-size:14px;line-height:2;
+}
+.info-panel li{padding-left:3px}
+.supported{
+  margin-top:16px;background:#0f1b2e;
+  padding:15px;border-radius:12px;
+}
+.supported strong{display:block;margin-bottom:8px;font-size:14px;color:var(--cyan)}
+.supported p{font-size:13px;color:#a8bdd8;line-height:1.6}
+
+@media(max-width:1200px){
+  .sidebar{width:245px;padding:20px}
+  .main{padding:30px}
+  .content-grid{grid-template-columns:minmax(0,1.3fr) minmax(280px,1fr);gap:22px}
+  .panel{padding:22px}
+}
+@media(max-width:900px){
+  .content-grid{grid-template-columns:1fr}
+  .sidebar{width:220px}
+  .heading h1{font-size:28px}
+}
+@media(max-width:600px){
+  .app{display:block}
+  .sidebar{width:100%;min-height:auto;padding:18px}
+  .brand{margin-bottom:15px}
+  .nav{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .nav a{padding:12px;font-size:13px;gap:9px}
+  .profile{margin-top:18px}
+  .main{padding:20px 15px}
+  .topbar{margin-bottom:22px}
+  .heading h1{font-size:25px}
+  .panel{padding:18px}
+  .panel-title{font-size:19px}
+  .controls button{flex:1}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<aside class="sidebar"></aside>
+
+<main class="main">
+  <header class="topbar">
+    <div class="heading">
+      <h1>Test AI Sign</h1>
+      <p>Dual ISL &amp; ASL real-time sign translation powered by YOLOv8 + Gemini 2.5 Flash.</p>
+    </div>
+
+    <div class="lang-switcher" role="group" aria-label="Sign Language Model Selector">
+      <button type="button" class="lang-btn active" id="btnISL">
+        <i class="fa-solid fa-language"></i> ISL Model
+      </button>
+      <button type="button" class="lang-btn" id="btnASL">
+        <i class="fa-solid fa-language"></i> ASL Model
+      </button>
+    </div>
+  </header>
+
+  <section class="content-grid">
+
+    <div class="panel">
+      <h2 class="panel-title"><i class="fa-solid fa-video"></i>Live Camera</h2>
+      <p class="subtitle">Start the camera, perform signs in sequence, then rest your hands for 1.4s to generate and speak a full sentence.</p>
+
+      <div class="camera-box">
+        <video id="camera" autoplay playsinline muted></video>
+        <div id="placeholder">
+          <i class="fa-solid fa-camera"></i>
+          Camera is off<br>
+          Click Start Camera to begin
+        </div>
+        <span class="live-label" id="modeBadge">MODE: ISL</span>
+        <span class="live-sign-badge" id="liveSignBadge">Detected: None</span>
+      </div>
+
+      <div class="controls">
+        <button class="btn-start" id="startBtn"><i class="fa-solid fa-play"></i> Start Camera</button>
+        <button class="btn-stop" id="stopBtn" disabled><i class="fa-solid fa-stop"></i> Stop Camera</button>
+        <button class="btn-speak" id="speakBtn"><i class="fa-solid fa-volume-high"></i> Speak</button>
+        <button class="btn-clear" id="clearBtn"><i class="fa-solid fa-rotate-left"></i> Clear</button>
+      </div>
+
+      <p class="status-line" id="status" aria-live="polite">
+        <i class="fa-solid fa-circle-info"></i>Ready. Select ISL or ASL and click Start Camera.
+      </p>
+    </div>
+
+    <div class="right-column">
+      <div class="panel result-panel">
+        <h2 class="panel-title"><i class="fa-solid fa-comment-dots"></i>Translated Sentence</h2>
+        <p class="subtitle">Gemini formats your sign sequence into a natural spoken sentence.</p>
+
+        <div class="result-box">
+          <div id="sentenceText">No signs translated yet...</div>
+        </div>
+
+        <div class="live-token-bar">
+          <span>Current Frame Sign:</span>
+          <strong id="recognizedText">Waiting...</strong>
+        </div>
+
+        <div class="supported">
+          <strong id="modelInfoTitle">Active Model: Indian Sign Language (best_ISL.pt)</strong>
+          <p id="modelInfoDesc">Perform signs clearly in front of the lens and lower your hands to trigger Gemini translation and audio.</p>
+        </div>
+      </div>
+
+      <div class="panel info-panel">
+        <h3><i class="fa-solid fa-shield-halved"></i>Translation Workflow</h3>
+        <ul>
+          <li>Choose <strong>ISL Model</strong> or <strong>ASL Model</strong> at the top right.</li>
+          <li>Hold each sign steady for ~0.8 seconds to lock the token.</li>
+          <li>Lower your hands for 1.4 seconds to let Gemini build and speak the sentence.</li>
+          <li>Use <strong>Speak</strong> to replay audio or <strong>Clear</strong> to reset.</li>
+        </ul>
+      </div>
+    </div>
+
+  </section>
+</main>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const video = document.getElementById("camera");
+  const placeholder = document.getElementById("placeholder");
+  const startBtn = document.getElementById("startBtn");
+  const stopBtn = document.getElementById("stopBtn");
+  const speakBtn = document.getElementById("speakBtn");
+  const clearBtn = document.getElementById("clearBtn");
+  const btnISL = document.getElementById("btnISL");
+  const btnASL = document.getElementById("btnASL");
+  const modeBadge = document.getElementById("modeBadge");
+  const liveSignBadge = document.getElementById("liveSignBadge");
+  const statusEl = document.getElementById("status");
+  const recognizedText = document.getElementById("recognizedText");
+  const sentenceText = document.getElementById("sentenceText");
+  const modelInfoTitle = document.getElementById("modelInfoTitle");
+
+  const API_BASE = "/api/translation";
+
+  let activeLanguage = "ISL";
+  let stream = null;
+  let timer = null;
+  let busy = false;
+  let lastSpokenSentence = "";
+
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+
+  function setStatus(message) {
+    statusEl.innerHTML = '<i class="fa-solid fa-circle-info"></i>';
+    statusEl.append(document.createTextNode(message));
+  }
+
+  function unlockAudio() {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const unlockUtterance = new SpeechSynthesisUtterance("");
+      unlockUtterance.volume = 0;
+      window.speechSynthesis.speak(unlockUtterance);
+    }
+  }
+
+  function speakBrowser(text) {
+    if (!text || text.startsWith("No signs translated") || text.includes("(translating")) return;
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.resume();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "en-US";
+      utterance.rate = 0.95;
+      utterance.volume = 1.0;
+      window.speechSynthesis.speak(utterance);
+    }
+  }
+
+  async function switchLanguage(lang) {
+    if (lang === activeLanguage) return;
+    unlockAudio();
+    setStatus(`Switching model to ${lang}...`);
+
+    try {
+      const res = await fetch(`${API_BASE}/set-language`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ language: lang })
+      });
+      const data = await res.json();
+
+      if (!res.ok || data.status !== "success") {
+        throw new Error(data.message || `Failed to load ${lang} model.`);
+      }
+
+      activeLanguage = data.language;
+      btnISL.classList.toggle("active", activeLanguage === "ISL");
+      btnASL.classList.toggle("active", activeLanguage === "ASL");
+      modeBadge.textContent = `MODE: ${activeLanguage}`;
+      liveSignBadge.textContent = "Detected: None";
+      recognizedText.textContent = "Waiting...";
+      sentenceText.textContent = "No signs translated yet...";
+      lastSpokenSentence = "";
+
+      modelInfoTitle.textContent = activeLanguage === "ISL"
+        ? "Active Model: Indian Sign Language (best_ISL.pt)"
+        : "Active Model: American Sign Language (best_ASL.pt)";
+
+      setStatus(`Active model switched to ${activeLanguage}.`);
+    } catch (err) {
+      console.error("Language switch error:", err);
+      setStatus(err.message);
+    }
+  }
+
+  async function sendFrame() {
+    if (!stream || !video.videoWidth || busy) return;
+    busy = true;
+
+    try {
+      const scale = Math.min(1, 640 / video.videoWidth);
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      const jpegDataUrl = canvas.toDataURL("image/jpeg", 0.72);
+
+      const res = await fetch(`${API_BASE}/predict-frame`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          image: jpegDataUrl,
+          language: activeLanguage
+        })
+      });
+
+      if (!res.ok) {
+        throw new Error(`Server returned HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+      const topLabel = data.top_label || "None";
+      const sentence = data.sentence || "No signs translated yet...";
+
+      if (topLabel === "None") {
+        recognizedText.textContent = "No sign detected";
+        liveSignBadge.textContent = "Detected: None";
+      } else {
+        recognizedText.textContent = topLabel.toUpperCase();
+        liveSignBadge.textContent = `Detected: ${topLabel.toUpperCase()}`;
+      }
+
+      sentenceText.textContent = sentence;
+
+      // Auto-speak once when Gemini finishes translating a new sentence
+      if (
+        sentence &&
+        !sentence.startsWith("No signs translated") &&
+        !sentence.includes("(translating") &&
+        sentence !== lastSpokenSentence
+      ) {
+        lastSpokenSentence = sentence;
+        speakBrowser(sentence);
+      }
+    } catch (err) {
+      console.error("Frame prediction error:", err);
+      setStatus("Prediction error: check Flask terminal logs.");
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function startCamera() {
+    unlockAudio();
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+    recognizedText.textContent = "Starting...";
+
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error("Camera unavailable. Open via http://127.0.0.1:8000.");
+      }
+
+      await fetch(`${API_BASE}/reset-session`, { method: "POST" });
+
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false
+      });
+
+      video.srcObject = stream;
+      video.style.display = "block";
+      placeholder.style.display = "none";
+      await video.play();
+
+      setStatus(`Camera active (${activeLanguage} mode). Perform signs in front of the lens.`);
+      timer = setInterval(sendFrame, 220);
+    } catch (error) {
+      console.error("Camera error:", error);
+      stopCamera();
+      setStatus(error.message || "Unable to access camera.");
+    }
+  }
+
+  function stopCamera() {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+    busy = false;
+
+    if (stream) {
+      stream.getTracks().forEach(track => track.stop());
+      stream = null;
+    }
+    video.srcObject = null;
+    video.style.display = "none";
+    placeholder.style.display = "block";
+
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    recognizedText.textContent = "Waiting...";
+    liveSignBadge.textContent = "Detected: None";
+    setStatus("Camera stopped.");
+  }
+
+  async function clearSentence() {
+    try {
+      await fetch(`${API_BASE}/clear`, { method: "POST" });
+      sentenceText.textContent = "No signs translated yet...";
+      recognizedText.textContent = "Waiting...";
+      liveSignBadge.textContent = "Detected: None";
+      lastSpokenSentence = "";
+      window.speechSynthesis?.cancel();
+      setStatus("Cleared translation buffer.");
+    } catch (err) {
+      console.error("Clear error:", err);
+    }
+  }
+
+  btnISL.addEventListener("click", () => switchLanguage("ISL"));
+  btnASL.addEventListener("click", () => switchLanguage("ASL"));
+  startBtn.addEventListener("click", startCamera);
+  stopBtn.addEventListener("click", stopCamera);
+  speakBtn.addEventListener("click", () => {
+    unlockAudio();
+    speakBrowser(sentenceText.textContent);
+  });
+  clearBtn.addEventListener("click", clearSentence);
+
+  try {
+    const name = localStorage.getItem("missvoice_name");
+    const id = localStorage.getItem("missvoice_id");
+    if (name) {
+      document.getElementById("profileName").textContent = name;
+      document.getElementById("avatar").textContent = name.charAt(0).toUpperCase();
+    }
+    if (id) document.getElementById("profileId").textContent = "@" + id;
+  } catch (e) {}
+
+  window.addEventListener("beforeunload", stopCamera);
+});
+</script>
+<script src="js/layout.js"></script>
+</body>
+</html>

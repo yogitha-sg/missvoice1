@@ -1,0 +1,46 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Private user profiles
+    match /users/{userId} {
+      allow create: if request.auth != null
+                    && request.auth.uid == userId
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.email == request.auth.token.email;
+
+      allow read: if request.auth != null;
+
+      allow update: if request.auth != null
+                    && request.auth.uid == userId
+                    && request.resource.data.uid == resource.data.uid
+                    && request.resource.data.email == resource.data.email;
+
+      allow delete: if false;
+    }
+
+    // MissVoice ID reservations
+    match /usernames/{username} {
+      allow read: if request.auth != null;
+
+      allow create: if request.auth != null
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.claimed == true
+                    && !exists(
+                      /databases/$(database)/documents/usernames/$(username)
+                    );
+
+      allow update, delete: if false;
+    }
+
+    // Call history
+    match /call_logs/{logId} {
+      allow create: if request.auth != null
+                    && request.resource.data.caller_uid == request.auth.uid;
+
+      allow read: if request.auth != null
+                  && resource.data.caller_uid == request.auth.uid;
+
+      allow update: if request.auth != null
+                    && resource.data.caller_uid == request.auth.uid

@@ -1,0 +1,20 @@
+# Environment & Secrets (NEVER commit .env!)
+.env
+*.env
+
+# Python Virtual Environments & Cache
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+ai/dataset/
+*.mp4
+*.zip

@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Call — MissVoice 5.0</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/theme.css">
+    <style>
+        :root {
+            --bg-main: #0F172A;
+            --bg-card: #1E293B;
+            --accent: #38BDF8;
+            --accent-glow: rgba(56, 189, 248, 0.35);
+            --danger: #EF4444;
+            --success: #10B981;
+            --text-main: #F8FAFC;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background: var(--bg-main); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        .call-container { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: 1.5rem; position: relative; }
+        @media (max-width: 768px) { .call-container { grid-template-columns: 1fr; } }
+        .video-box { position: relative; background: #000; border-radius: 16px; overflow: hidden; border: 2px solid #334155; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        video { width: 100%; height: 100%; object-fit: cover; }
+        #localVideo { transform: scaleX(-1); }
+
+        .video-label { position: absolute; top: 1rem; left: 1rem; background: rgba(15, 23, 42, 0.85); padding: 0.4rem 0.8rem; border-radius: 8px; font-weight: 600; font-size: 0.9rem; z-index: 10; border: 1px solid #334155; }
+        .mode-status-badge { position: absolute; top: 1rem; right: 1rem; background: rgba(16, 185, 129, 0.2); color: #10B981; border: 1px solid #10B981; padding: 0.3rem 0.7rem; border-radius: 20px; font-size: 0.75rem; font-weight: 700; z-index: 10; }
+
+        .debug-hud {
+            position: absolute;
+            bottom: 0.8rem;
+            left: 0.8rem;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid #38BDF8;
+            color: #38BDF8;
+            font-size: 0.8rem;
+            font-family: Consolas, monospace;
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            z-index: 30;
+            pointer-events: none;
+            max-width: 90%;
+        }
+
+        .caption-overlay {
+            position: absolute;
+            bottom: 3.5rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.95);
+            border: 2px solid var(--accent);
+            color: #38BDF8;
+            padding: 0.8rem 2rem;
+            border-radius: 30px;
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            display: none;
+            box-shadow: 0 4px 25px rgba(0, 0, 0, 0.7);
+            z-index: 20;
+            text-align: center;
+            max-width: 88%;
+            word-wrap: break-word;
+            white-space: normal;
+        }
+
+        .control-bar {
+            height: 85px;
+            background: var(--bg-card);
+            border-top: 1px solid #334155;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1.2rem;
+        }
+
+        .btn-ctrl {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            background: #334155;
+            color: white;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .btn-ctrl:hover { opacity: 0.9; }
+        .btn-sign { background: #334155; width: auto; border-radius: 26px; padding: 0 1.3rem; gap: 0.5rem; font-weight: 700; font-size: 0.95rem; }
+        .btn-sign.active { background: var(--accent); color: #0F172A; box-shadow: 0 0 15px var(--accent-glow); }
+        .btn-link { background: #2563EB; }
+        .btn-hangup { background: var(--danger); }
+
+        .lang-select-wrapper {
+            display: flex;
+            align-items: center;
+            background: #334155;
+            border-radius: 26px;
+            padding: 0 0.8rem;
+            border: 1px solid #475569;
+        }
+        .lang-select-wrapper i { color: var(--accent); margin-right: 0.4rem; font-size: 0.9rem; }
+        .lang-select {
+            background: transparent;
+            color: #F8FAFC;
+            border: none;
+            outline: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding: 0.7rem 0.2rem;
+            cursor: pointer;
+            min-width: 95px;
+        }
+        .lang-select option { background: #1E293B; color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+    <div class="call-container">
+        <!-- Local User Tile -->
+        <div class="video-box">
+            <span class="video-label" id="localLabel">You</span>
+            <span class="mode-status-badge" id="modeBadge">VOICE / ENGLISH</span>
+            <video id="localVideo" autoplay playsinline muted></video>
+            <div class="caption-overlay" id="localCaption"></div>
+            <div class="debug-hud" id="debugHud">Status: Initializing camera...</div>
+        </div>
+
+        <!-- Remote Peer Tile -->
+        <div class="video-box" id="remoteVideoBox" title="Tap to resume video if paused">
+            <span class="video-label" id="remoteLabel">Connecting to peer...</span>
+            <span class="mode-status-badge" id="remoteModeBadge" style="background: rgba(56,189,248,0.15); color: #38BDF8; border-color: #38BDF8;">PEER: ENGLISH</span>
+            <video id="remoteVideo" autoplay playsinline></video>
+            <div class="caption-overlay" id="remoteCaption"></div>
+        </div>
+    </div>
+
+    <!-- Hidden canvas for YOLO frame sampling -->
+    <canvas id="signCanvas" style="display: none;"></canvas>
+
+    <!-- Bottom Controls -->
+    <div class="control-bar">
+        <button class="btn-ctrl" id="micBtn" title="Toggle Microphone"><i class="fa-solid fa-microphone"></i></button>
+        <button class="btn-ctrl" id="camBtn" title="Toggle Camera"><i class="fa-solid fa-video"></i></button>
+        
+        <button class="btn-ctrl btn-sign" id="signBtn">
+            <i class="fa-solid fa-hands-asl-interpreting"></i> <span id="signText">SIGN: OFF</span>
+        </button>
+
+        <div class="lang-select-wrapper">
+            <i class="fa-solid fa-globe"></i>
+            <select id="langSelect" class="lang-select">
+                <option value="English">English</option>
+            </select>
+        </div>
+
+        <!-- Shareable Invite Button -->
+        <button class="btn-ctrl btn-link" id="copyLinkBtn" title="Copy Invite Link">
+            <i class="fa-solid fa-link"></i>
+        </button>
+
+        <button class="btn-ctrl btn-hangup" id="hangUpBtn" title="Hang Up"><i class="fa-solid fa-phone-slash"></i></button>
+    </div>
+
+    <!-- Firebase Compat Libraries -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <script>
+        function updateHud(msg) {
+            const el = document.getElementById('debugHud');
+            if (el) el.innerText = msg;
+        }
+
+        /* 1. Firebase Initialization */
+        const firebaseConfig = {
+            apiKey: "AIzaSyBGOus9rpU4WzOyotI4AvZTbrI57yrVQDM",
+            authDomain: "miss-voice-5-0.firebaseapp.com",
+            projectId: "miss-voice-5-0",
+            storageBucket: "miss-voice-5-0.firebasestorage.app",
+            messagingSenderId: "148003096506",
+            appId: "1:148003096506:web:69baaee4c82b29342a7f83"
+        };
+
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        /* WebRTC Configuration */
+        const rtcConfig = {
+            iceServers: [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' },
+                {
+                    urls: 'turn:openrelay.metered.ca:80',
+                    username: 'openrelayproject',
+                    credential: 'openrelayproject'
+                },
+                {
+                    urls: 'turn:openrelay.metered.ca:443',
+                    username: 'openrelayproject',
+                    credential: 'openrelayproject'
+                }
+            ],
+            iceCandidatePoolSize: 10
+        };
+
+        /* 2. Room Resolution & Isolated Session ID */
+        const urlParams = new URLSearchParams(window.location.search);
+        let roomId = urlParams.get('room');
+        let isCaller = urlParams.get('create') === 'true';
+        const mySessionId = (window.crypto && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : 'sess-' + Math.random().toString(36).slice(2, 10);
+
+        if (!roomId) {
+            roomId = "room-" + Math.floor(1000 + Math.random() * 9000);
+            isCaller = true;
+            const newUrl = window.location.pathname + `?room=${roomId}&create=true`;
+            window.history.replaceState(null, '', newUrl);
+        }
+
+        const localLabel = document.getElementById('localLabel');
+        const remoteLabel = document.getElementById('remoteLabel');
+        if (localLabel) localLabel.innerText = `You (${isCaller ? 'Host' : 'Peer'})`;
+        if (remoteLabel) remoteLabel.innerText = `Room: ${roomId}`;
+
+        let localStream = null;
+        let peerConnection = null;
+        let dataChannel = null;
+        let isSignActive = false;
+        let isInferring = false;
+        let signInterval = null;
+
+        // Language States
+        let activeSignLanguage = 'ISL';     // Chosen by local user when SIGN: ON ("ISL" or "ASL")
+        let peerSignActive = false;         // Whether remote peer has SIGN: ON
+        let peerTargetLanguage = 'English'; // Language chosen by remote peer ("ISL", "ASL", or "English")
+        let lastBroadcastSentence = '';
+        let speechRecognition = null;
+
+        /* 3. Dynamic Dropdown Controller */
+        function syncLanguageDropdown() {
+            const langSelect = document.getElementById('langSelect');
+            langSelect.innerHTML = '';
+
+            if (isSignActive) {
+                langSelect.add(new Option('ISL', 'ISL'));
+                langSelect.add(new Option('ASL', 'ASL'));
+                langSelect.value = activeSignLanguage;
+            } else {
+                langSelect.add(new Option('English', 'English'));
+                langSelect.value = 'English';
+            }
+        }
+
+        function sendPeerPreference() {
+            const payload = {
+                type: 'PEER_PREF',
+                signActive: isSignActive,
+                language: isSignActive ? activeSignLanguage : 'English'
+            };
+            if (dataChannel && dataChannel.readyState === 'open') {
+                dataChannel.send(JSON.stringify(payload));
+            }
+        }
+
+        /* 4. Voice-to-Text (When SIGN: OFF -> English Mode) */
+        function initVoiceRecognition() {
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) return;
+
+            speechRecognition = new SpeechRec();
+            speechRecognition.lang = 'en-US';
+            speechRecognition.continuous = true;
+            speechRecognition.interimResults = true;
+
+            speechRecognition.onresult = (event) => {
+                if (isSignActive) return;
+                let transcript = '';
+                let isFinal = false;
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    transcript += event.results[i][0].transcript;
+                    if (event.results[i].isFinal) isFinal = true;
+                }
+                transcript = transcript.trim();
+                if (!transcript) return;
+
+                showSubtitle('localCaption', `Voice: ${transcript}`);
+                if (isFinal && dataChannel && dataChannel.readyState === 'open') {
+                    dataChannel.send(JSON.stringify({
+                        type: 'CAPTION',
+                        fromMode: 'VOICE',
+                        fromLang: 'English',
+                        text: transcript
+                    }));
+                }
+            };
+
+            speechRecognition.onend = () => {
+                if (!isSignActive && speechRecognition) {
+                    try { speechRecognition.start(); } catch (e) {}
+                }
+            };
+        }
+
+        function startVoiceRecognition() {
+            if (!speechRecognition) initVoiceRecognition();
+            if (speechRecognition) {
+                try { speechRecognition.start(); } catch (e) {}
+            }
+        }
+
+        function stopVoiceRecognition() {
+            if (speechRecognition) {
+                try { speechRecognition.stop(); } catch (e) {}
+            }
+        }
+
+        /* 5. Camera Acquisition */
+        async function startCamera() {
+            updateHud("Camera: Requesting access...");
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, 
+                    audio: true 
+                });
+                const localVid = document.getElementById('localVideo');
+                if (localVid) localVid.srcObject = localStream;
+                updateHud("Camera: Active | Ready for Call");
+            } catch (err) {
+                updateHud("Camera: Access Denied / Blocked");
+                console.error("[Camera Error]:", err);
+            }
+        }
+
+        /* 6. WebRTC Signaling */
+        async function initSignaling(user) {
+            updateHud("Signaling: Initializing WebRTC...");
+            peerConnection = new RTCPeerConnection(rtcConfig);
+
+            if (localStream) {
+                localStream.getTracks().forEach(track => {
+                    peerConnection.addTrack(track, localStream);
+                });
+            }
+
+            peerConnection.ontrack = (event) => {
+                const remoteVid = document.getElementById('remoteVideo');
+                if (remoteVid) {
+                    remoteVid.srcObject = event.streams[0];
+                    remoteVid.playsInline = true;
+                    remoteVid.autoplay = true;
+
+                    const playPromise = remoteVid.play();
+                    if (playPromise !== undefined) {
+                        playPromise.then(() => {
+                            updateHud("WebRTC: Remote video stream playing");
+                        }).catch(() => {
+                            updateHud("Tap remote screen to start video playback");
+                        });
+                    }
+
+                    if (remoteLabel) remoteLabel.innerText = `Connected (${roomId})`;
+                }
+            };
+
+            const callDoc = db.collection('calls').doc(roomId);
+            const offerCandidates = callDoc.collection('offerCandidates');
+            const answerCandidates = callDoc.collection('answerCandidates');
+
+            if (isCaller) {
+                dataChannel = peerConnection.createDataChannel("missvoice-subtitles");
+                setupDataChannel(dataChannel);
+
+                peerConnection.onicecandidate = (event) => {
+                    if (event.candidate) offerCandidates.add(event.candidate.toJSON());
+                };
+
+                const offer = await peerConnection.createOffer();
+                await peerConnection.setLocalDescription(offer);
+                await callDoc.set({ 
+                    caller_uid: user.uid,
+                    offer: { type: offer.type, sdp: offer.sdp } 
+                }, { merge: true });
+
+                callDoc.onSnapshot((snapshot) => {
+                    const data = snapshot.data();
+                    if (!peerConnection.currentRemoteDescription && data && data.answer) {
+                        peerConnection.setRemoteDescription(new RTCSessionDescription(data.answer));
+                    }
+                });
+
+                answerCandidates.onSnapshot((snapshot) => {
+                    snapshot.docChanges().forEach((change) => {
+                        if (change.type === "added") {
+                            peerConnection.addIceCandidate(new RTCIceCandidate(change.doc.data()));
+                        }
+                    });
+                });
+                updateHud("Room: Created (Waiting for peer)");
+            } else {
+                peerConnection.ondatachannel = (event) => {
+                    setupDataChannel(event.channel);
+                };
+
+                peerConnection.onicecandidate = (event) => {
+                    if (event.candidate) answerCandidates.add(event.candidate.toJSON());
+                };
+
+                const snap = await callDoc.get();
+                const callData = snap.data();
+                if (!callData || !callData.offer) {
+                    updateHud("Signaling: Host offer not found yet");
+                    return;
+                }
+
+                await peerConnection.setRemoteDescription(new RTCSessionDescription(callData.offer));
+                const answer = await peerConnection.createAnswer();
+                await peerConnection.setLocalDescription(answer);
+                await callDoc.update({ answer: { type: answer.type, sdp: answer.sdp } });
+
+                offerCandidates.onSnapshot((snapshot) => {
+                    snapshot.docChanges().forEach((change) => {
+                        if (change.type === "added") {
+                            peerConnection.addIceCandidate(new RTCIceCandidate(change.doc.data()));
+                        }
+                    });
+                });
+                updateHud("Room: Joined host call");
+            }
+        }
+
+        /* 7. Subtitle Synchronization & Cross-Language Handling */
+        function setupDataChannel(channel) {
+            dataChannel = channel;
+
+            dataChannel.onopen = () => {
+                // Immediately share our language choice (ISL, ASL, or English) with the opposite peer
+                sendPeerPreference();
+            };
+
+            dataChannel.onmessage = (event) => {
+                try {
+                    const payload = JSON.parse(event.data);
+
+                    if (payload.type === 'PEER_PREF') {
+                        peerSignActive = Boolean(payload.signActive);
+                        peerTargetLanguage = payload.language || 'English';
+                        const remoteBadge = document.getElementById('remoteModeBadge');
+                        if (remoteBadge) {
+                            remoteBadge.innerText = peerSignActive
+                                ? `PEER SIGN: ${peerTargetLanguage}`
+                                : `PEER: ${peerTargetLanguage.toUpperCase()}`;
+                        }
+                        return;
+                    }
+
+                    if (payload.type === 'CAPTION' && payload.text) {
+                        showSubtitle('remoteCaption', payload.text);
+                        // Speak aloud only if local user is in Hearing/English mode (SIGN: OFF)
+                        if (!isSignActive) {
+                            speakText(payload.text);
+                        }
+                    }
+                } catch (e) {
+                    showSubtitle('remoteCaption', event.data);
+                }
+            };
+        }
+
+        function broadcastFinalSentence(sentenceText) {
+            showSubtitle('localCaption', sentenceText);
+            if (dataChannel && dataChannel.readyState === 'open') {
+                dataChannel.send(JSON.stringify({
+                    type: 'CAPTION',
+                    fromMode: 'SIGN',
+                    fromLang: activeSignLanguage,
+                    toLang: peerTargetLanguage,
+                    text: sentenceText
+                }));
+            }
+        }
+
+        function showSubtitle(elementId, text) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            el.innerText = text;
+            el.style.display = 'block';
+            clearTimeout(el.timer);
+            el.timer = setTimeout(() => { el.style.display = 'none'; }, 4000);
+        }
+
+        function speakText(text) {
+            if (!('speechSynthesis' in window) || !text) return;
+            window.speechSynthesis.cancel();
+            setTimeout(() => {
+                window.speechSynthesis.resume();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.95;
+                window.speechSynthesis.speak(utterance);
+            }, 50);
+        }
+
+        /* 8. YOLO Polling Loop (Runs Selected ISL or ASL Model Only) */
+        function startSignProcessing() {
+            const video = document.getElementById('localVideo');
+            const canvas = document.getElementById('signCanvas');
+            const ctx = canvas ? canvas.getContext('2d') : null;
+
+            if (signInterval) clearInterval(signInterval);
+
+            signInterval = setInterval(async () => {
+                if (!isSignActive || isInferring || !video || !video.videoWidth || !ctx) return;
+                isInferring = true;
+
+                // Use 640x480 so YOLOv8-Pose facial keypoints remain sharp
+                canvas.width = 640;
+                canvas.height = 480;
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                const b64 = canvas.toDataURL('image/jpeg', 0.65);
+
+                try {
+                    const res = await fetch('/api/translation/predict-frame', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            image: b64,
+                            language: activeSignLanguage,       // Strictly ISL or ASL as chosen by signer
+                            target_language: peerTargetLanguage,// Opposite user's chosen language
+                            session_id: mySessionId
+                        })
+                    });
+
+                    if (!res.ok) {
+                        updateHud(`AI Engine: HTTP Error ${res.status}`);
+                        return;
+                    }
+
+                    const data = await res.json();
+                    if (data.status === 'success') {
+                        const topSign = data.top_label || 'None';
+                        const sentence = data.sentence || '';
+                        updateHud(`YOLO [${activeSignLanguage} → ${peerTargetLanguage}] | Sign: ${topSign}`);
+
+                        // Show live token build locally while signing
+                        if (sentence && !sentence.startsWith('No signs translated')) {
+                            showSubtitle('localCaption', sentence);
+                        }
+
+                        // Broadcast finalized Gemini sentence to opposite participant
+                        if (data.finalized && sentence && sentence !== lastBroadcastSentence) {
+                            lastBroadcastSentence = sentence;
+                            broadcastFinalSentence(sentence);
+                        }
+                    } else {
+                        updateHud(`YOLO Error: ${data.message || 'Unknown'}`);
+                    }
+                } catch (err) {
+                    updateHud(`AI Engine: ${err.message}`);
+                } finally {
+                    isInferring = false;
+                }
+            }, 200);
+        }
+
+        /* 9. Controls & Event Listeners */
+        document.getElementById('remoteVideoBox').addEventListener('click', () => {
+            const remoteVid = document.getElementById('remoteVideo');
+            if (remoteVid && remoteVid.srcObject) {
+                remoteVid.play().then(() => {
+                    updateHud("WebRTC: Remote video playing");
+                }).catch(err => console.error("Playback error:", err));
+            }
+        });
+
+        document.getElementById('signBtn').addEventListener('click', async () => {
+            isSignActive = !isSignActive;
+            const btn = document.getElementById('signBtn');
+            const txt = document.getElementById('signText');
+            const badge = document.getElementById('modeBadge');
+
+            syncLanguageDropdown();
+            sendPeerPreference();
+
+            if (isSignActive) {
+                stopVoiceRecognition();
+                lastBroadcastSentence = '';
+                btn.classList.add('active');
+                txt.innerText = 'SIGN: ON';
+                badge.innerText = `SIGN ACTIVE (${activeSignLanguage})`;
+                badge.style.color = '#38BDF8';
+                updateHud(`YOLO: Starting ${activeSignLanguage} detection...`);
+
+                try {
+                    await fetch('/api/translation/set-language', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ language: activeSignLanguage, session_id: mySessionId })
+                    });
+                } catch (e) {}
+
+                startSignProcessing();
+            } else {
+                if (signInterval) clearInterval(signInterval);
+                isInferring = false;
+                btn.classList.remove('active');
+                txt.innerText = 'SIGN: OFF';
+                badge.innerText = 'VOICE / ENGLISH';
+                badge.style.color = '#10B981';
+                updateHud("Mode: Voice / English Active");
+                startVoiceRecognition();
+            }
+        });
+
+        document.getElementById('langSelect').addEventListener('change', async (e) => {
+            const chosen = e.target.value;
+
+            if (isSignActive && (chosen === 'ISL' || chosen === 'ASL')) {
+                activeSignLanguage = chosen;
+                lastBroadcastSentence = '';
+                document.getElementById('modeBadge').innerText = `SIGN ACTIVE (${activeSignLanguage})`;
+                updateHud(`Switched sign model to ${activeSignLanguage}`);
+
+                try {
+                    await fetch('/api/translation/set-language', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ language: activeSignLanguage, session_id: mySessionId })
+                    });
+                } catch (err) {}
+            }
+
+            // Notify opposite peer immediately so their outgoing translation adapts
+            sendPeerPreference();
+        });
+
+        document.getElementById('micBtn').addEventListener('click', () => {
+            if (!localStream) return;
+            const audioTrack = localStream.getAudioTracks()[0];
+            if (audioTrack) {
+                audioTrack.enabled = !audioTrack.enabled;
+                document.getElementById('micBtn').innerHTML = audioTrack.enabled 
+                    ? '<i class="fa-solid fa-microphone"></i>' 
+                    : '<i class="fa-solid fa-microphone-slash"></i>';
+            }
+        });
+
+        document.getElementById('camBtn').addEventListener('click', () => {
+            if (!localStream) return;
+            const videoTrack = localStream.getVideoTracks()[0];
+            if (videoTrack) {
+                videoTrack.enabled = !videoTrack.enabled;
+                document.getElementById('camBtn').innerHTML = videoTrack.enabled 
+                    ? '<i class="fa-solid fa-video"></i>' 
+                    : '<i class="fa-solid fa-video-slash"></i>';
+            }
+        });
+
+        document.getElementById('copyLinkBtn').addEventListener('click', () => {
+            const joinUrl = `${window.location.origin}${window.location.pathname}?room=${roomId}&create=false`;
+            navigator.clipboard.writeText(joinUrl).then(() => {
+                alert(`Invite link copied to clipboard!\nSend this URL to your friend:\n\n${joinUrl}`);
+            }).catch(() => {
+                prompt("Copy this invite link and send it to your friend:", joinUrl);
+            });
+        });
+
+        document.getElementById('hangUpBtn').addEventListener('click', () => {
+            if (signInterval) clearInterval(signInterval);
+            stopVoiceRecognition();
+            if (localStream) localStream.getTracks().forEach(t => t.stop());
+            if (peerConnection) peerConnection.close();
+            window.location.href = 'dashboard.html';
+        });
+
+        /* 10. Application Startup */
+        (async function init() {
+            syncLanguageDropdown();
+            startVoiceRecognition();
+
+            try {
+                await fetch('/api/translation/reset-session', { method: 'POST' });
+            } catch (e) {}
+
+            await startCamera();
+            auth.onAuthStateChanged(async (user) => {
+                if (!user) {
+                    console.warn("[Auth] No active session, redirecting to login.html...");
+                    window.location.href = "login.html";
+                    return;
+                }
+                try {
+                    await initSignaling(user);
+                } catch (err) {
+                    updateHud("Signaling Error: " + err.message);
+                }
+            });
+        })();
+    </script>
+    <script src="js/layout.js"></script>
+</body>
+</html>

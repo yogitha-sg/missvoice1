@@ -1,0 +1,23 @@
+mutation CreateDemoData @transaction @auth(expr: "auth.token.admin == true") {
+  user_insertMany(data: [
+    { id: "00000000-0000-0000-0000-000000000001", displayName: "Alice", email: "alice@example.com" },
+    { id: "00000000-0000-0000-0000-000000000002", displayName: "Bob", email: "bob@example.com" },
+    { id: "00000000-0000-0000-0000-000000000003", displayName: "Charlie", email: "charlie@example.com" }
+  ])
+  connection_insertMany(data: [
+    { id: "10000000-0000-0000-0000-000000000001", userAId: "00000000-0000-0000-0000-000000000001", userBId: "00000000-0000-0000-0000-000000000002", status: "active" },
+    { id: "10000000-0000-0000-0000-000000000002", userAId: "00000000-0000-0000-0000-000000000002", userBId: "00000000-0000-0000-0000-000000000003", status: "pending" }
+  ])
+  voiceNote_insertMany(data: [
+    { id: "20000000-0000-0000-0000-000000000001", audioUrl: "s3://notes/1.mp3", durationSeconds: 15, emotionTag: "happy", connectionId: "10000000-0000-0000-0000-000000000001", senderId: "00000000-0000-0000-0000-000000000001", createdAt: "2023-10-01T10:00:00Z" },
+    { id: "20000000-0000-0000-0000-000000000002", audioUrl: "s3://notes/2.mp3", durationSeconds: 30, emotionTag: "calm", connectionId: "10000000-0000-0000-0000-000000000002", senderId: "00000000-0000-0000-0000-000000000002", createdAt: "2023-10-01T11:00:00Z" }
+  ])
+  interactionLog_insertMany(data: [
+    { connectionId: "10000000-0000-0000-0000-000000000001", lastInteractionAt: "2023-10-01T12:00:00Z" },
+    { connectionId: "10000000-0000-0000-0000-000000000002", lastInteractionAt: "2023-10-01T12:30:00Z" }
+  ])
+  reaction_insertMany(data: [
+    { emojiType: "thumbsup", voiceNoteId: "20000000-0000-0000-0000-000000000001", reactorId: "00000000-0000-0000-0000-000000000002", createdAt: "2023-10-01T12:05:00Z" },
+    { emojiType: "heart", voiceNoteId: "20000000-0000-0000-0000-000000000002", reactorId: "00000000-0000-0000-0000-000000000003", createdAt: "2023-10-01T13:00:00Z" }
+  ])
+}

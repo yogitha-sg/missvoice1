@@ -1,0 +1,367 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Messages | MissVoice</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="css/theme.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0d14;color:#f5f5f7;font-family:Arial,sans-serif}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:225px;flex-shrink:0;background:#121521;padding:25px 16px;border-right:1px solid #292e40}
+.logo{font-size:23px;font-weight:bold;color:#a78bfa;margin-bottom:30px}
+.logo span{color:white}
+.nav a{display:block;color:#aab0c5;text-decoration:none;padding:13px 10px;border-radius:8px;margin-bottom:7px}
+.nav a:hover,.nav a.active{background:#29223f;color:#c4b5fd}
+.nav i{width:24px}
+main{flex:1;padding:28px;min-width:0}
+h1{margin:0 0 8px;font-size:27px}
+.subtitle{color:#9ca3b8;margin:0 0 22px;line-height:1.5}
+.chat-layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;min-height:65vh}
+.panel{background:#121521;border:1px solid #292e40;border-radius:13px;overflow:hidden;min-width:0}
+.panel-title{padding:17px;border-bottom:1px solid #292e40;font-weight:bold}
+.people{padding:10px;display:grid;gap:8px}
+.person{width:100%;text-align:left;background:#191d2b;border:1px solid #292e40;color:white;border-radius:9px;padding:13px;cursor:pointer}
+.person.active{border-color:#9878f0;background:#27213b}
+.person strong{display:block;margin-bottom:5px;overflow-wrap:anywhere}
+.person small{color:#9ca3b8}
+.empty{padding:18px;color:#9ca3b8;font-size:14px;line-height:1.6}
+.conversation{display:flex;flex-direction:column;min-height:65vh}
+.chat-header{padding:17px;border-bottom:1px solid #292e40}
+.chat-header strong{display:block;margin-bottom:5px}
+.chat-header small{color:#9ca3b8}
+.messages{padding:18px;flex:1;min-height:280px;max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.bubble{max-width:78%;padding:11px 13px;border-radius:12px;background:#24293a;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.45}
+.bubble.mine{align-self:flex-end;background:#6847bd}
+.bubble small{display:block;margin-top:6px;font-size:10px;opacity:.7}
+.composer{display:flex;gap:10px;padding:14px;border-top:1px solid #292e40}
+.composer textarea{flex:1;min-width:0;resize:vertical;min-height:44px;max-height:120px;background:#191d2b;color:white;border:1px solid #34394d;border-radius:9px;padding:12px;font:inherit}
+button:disabled{opacity:.5;cursor:not-allowed}
+.send{background:#7652d5;color:white;border:0;border-radius:9px;padding:0 17px;cursor:pointer}
+.status{font-size:13px;color:#c4b5fd;margin-bottom:13px;line-height:1.5}
+@media(max-width:800px){.layout{display:block}.sidebar{width:auto;padding:15px}.logo{margin-bottom:12px}.nav{display:flex;gap:4px;overflow-x:auto}.nav a{white-space:nowrap;padding:10px;margin:0}.chat-layout{grid-template-columns:1fr}.conversation{min-height:55vh}.messages{max-height:45vh}main{padding:18px 12px}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar"></aside>
+
+<main>
+  <h1>Messages</h1>
+  <p class="subtitle">Private conversations between accepted MissVoice connections.</p>
+  <div id="status" class="status">Checking authentication...</div>
+
+  <div class="chat-layout">
+    <section class="panel">
+      <div class="panel-title">My Connections</div>
+      <div id="people" class="people"><div class="empty">Loading connections...</div></div>
+    </section>
+
+    <section class="panel conversation">
+      <div class="chat-header">
+        <strong id="chatName">Select a connection</strong>
+        <small id="chatId">Only accepted connections can chat.</small>
+      </div>
+      <div id="messages" class="messages">
+        <div class="empty">Choose an accepted connection to open a private chat.</div>
+      </div>
+      <form id="composer" class="composer">
+        <textarea id="messageInput" maxlength="2000" placeholder="Select a connection first..." disabled required></textarea>
+        <button class="send" id="sendBtn" type="submit" disabled aria-label="Send message"><i class="fa-solid fa-paper-plane"></i></button>
+      </form>
+    </section>
+  </div>
+</main>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBGOus9rpU4WzOyotI4AvZTbrI57yrVQDM",
+  authDomain: "miss-voice-5-0.firebaseapp.com",
+  projectId: "miss-voice-5-0",
+  storageBucket: "miss-voice-5-0.firebasestorage.app",
+  messagingSenderId: "148003096506",
+  appId: "1:148003096506:web:69baaee4c82b29342a7f83",
+  measurementId: "G-4BV1ME94XX"
+};
+
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+const statusBox = document.getElementById("status");
+const peopleBox = document.getElementById("people");
+const messagesBox = document.getElementById("messages");
+const input = document.getElementById("messageInput");
+const sendBtn = document.getElementById("sendBtn");
+
+let currentUser = null;
+let connections = [];
+let selected = null;
+let unsubscribeMessages = null;
+let loadingMessages = false;
+
+function escapeHTML(value) {
+  return String(value || "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  })[c]);
+}
+
+function conversationId(uid1, uid2) {
+  return [uid1, uid2].sort().join("_");
+}
+
+function showMessage(text) {
+  messagesBox.innerHTML = `<div class="empty">${escapeHTML(text)}</div>`;
+}
+
+async function loadConnections() {
+  peopleBox.innerHTML = '<div class="empty">Loading connections...</div>';
+
+  try {
+    const snapshot = await db.collection("connections").get();
+
+    connections = snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    })).filter(c =>
+      c.status === "accepted" &&
+      (c.requester_uid === currentUser.uid ||
+       c.recipient_uid === currentUser.uid)
+    );
+
+    const ids = [...new Set(connections.map(c =>
+      c.requester_uid === currentUser.uid
+        ? c.recipient_uid : c.requester_uid
+    ).filter(Boolean))];
+
+    const profileResults = await Promise.all(ids.map(async uid => {
+      try {
+        const doc = await db.collection("public_profiles").doc(uid).get();
+        return {uid, profile: doc.exists ? doc.data() : {}};
+      } catch {
+        return {uid, profile: {}};
+      }
+    }));
+
+    const profiles = new Map(profileResults.map(p => [p.uid, p.profile]));
+
+    connections = connections.map(c => {
+      const uid = c.requester_uid === currentUser.uid
+        ? c.recipient_uid : c.requester_uid;
+      return {
+        ...c,
+        otherUid: uid,
+        profile: profiles.get(uid) || {}
+      };
+    });
+
+    if (!connections.length) {
+      peopleBox.innerHTML = '<div class="empty">No accepted connections yet. Accept a request on the Connections page to start chatting.</div>';
+      return;
+    }
+
+    peopleBox.innerHTML = connections.map(c => {
+      const name = c.profile.name || c.profile.missvoice_id || "MissVoice User";
+      const id = c.profile.missvoice_id || "";
+      return `<button class="person ${selected && selected.otherUid === c.otherUid ? "active" : ""}"
+        data-uid="${escapeHTML(c.otherUid)}">
+        <strong>${escapeHTML(name)}</strong>
+        <small>${id ? "@" + escapeHTML(id) : "Connected user"}</small>
+      </button>`;
+    }).join("");
+
+    if (selected) {
+      const stillConnected = connections.find(c => c.otherUid === selected.otherUid);
+      if (stillConnected) selected = stillConnected;
+      else clearChat();
+      renderPeopleSelection();
+    }
+  } catch (error) {
+    console.error(error);
+    peopleBox.innerHTML = '<div class="empty">Could not load connections. Check your Firestore rules.</div>';
+    statusBox.textContent = error.message;
+  }
+}
+
+function renderPeopleSelection() {
+  document.querySelectorAll(".person").forEach(button => {
+    button.classList.toggle("active", selected && button.dataset.uid === selected.otherUid);
+  });
+}
+
+function clearChat() {
+  if (unsubscribeMessages) unsubscribeMessages();
+  unsubscribeMessages = null;
+  selected = null;
+  document.getElementById("chatName").textContent = "Select a connection";
+  document.getElementById("chatId").textContent = "Only accepted connections can chat.";
+  input.disabled = true;
+  sendBtn.disabled = true;
+  input.placeholder = "Select a connection first...";
+  showMessage("Choose an accepted connection to open a private chat.");
+}
+
+async function openChat(connection) {
+  if (!connection || !currentUser) return;
+
+  if (unsubscribeMessages) unsubscribeMessages();
+  unsubscribeMessages = null;
+  selected = connection;
+  renderPeopleSelection();
+
+  const profile = connection.profile || {};
+  document.getElementById("chatName").textContent =
+    profile.name || profile.missvoice_id || "MissVoice User";
+  document.getElementById("chatId").textContent =
+    profile.missvoice_id ? "@" + profile.missvoice_id : "Connected user";
+
+  input.disabled = true;
+  sendBtn.disabled = true;
+  input.placeholder = "Checking connection...";
+  showMessage("Verifying accepted connection...");
+
+  try {
+    // Re-check the connection document before opening the conversation.
+    const doc = await db.collection("connections").doc(connection.id).get();
+    if (!doc.exists) throw new Error("Connection no longer exists.");
+
+    const data = doc.data();
+    const isParticipant =
+      data.requester_uid === currentUser.uid ||
+      data.recipient_uid === currentUser.uid;
+
+    if (data.status !== "accepted" || !isParticipant ||
+        ![data.requester_uid, data.recipient_uid].includes(connection.otherUid)) {
+      clearChat();
+      statusBox.textContent = "Chat is available only for accepted connections.";
+      return;
+    }
+
+    const cid = conversationId(currentUser.uid, connection.otherUid);
+    input.disabled = false;
+    sendBtn.disabled = false;
+    input.placeholder = "Type a message...";
+
+    unsubscribeMessages = db.collection("conversations")
+      .doc(cid)
+      .collection("messages")
+      .orderBy("created_at", "asc")
+      .limit(200)
+      .onSnapshot(snapshot => {
+        if (!selected || selected.otherUid !== connection.otherUid) return;
+
+        if (snapshot.empty) {
+          showMessage("No messages yet. Say hello!");
+          return;
+        }
+
+        messagesBox.innerHTML = snapshot.docs.map(doc => {
+          const m = doc.data();
+          const mine = m.sender_uid === currentUser.uid;
+          const date = m.created_at && m.created_at.toDate
+            ? m.created_at.toDate().toLocaleString() : "Sending...";
+          return `<div class="bubble ${mine ? "mine" : ""}">
+            ${escapeHTML(m.text)}
+            <small>${mine ? "You" : "Connection"} · ${escapeHTML(date)}</small>
+          </div>`;
+        }).join("");
+
+        messagesBox.scrollTop = messagesBox.scrollHeight;
+      }, error => {
+        console.error(error);
+        showMessage("Unable to read messages. Check the Firestore rules below.");
+        statusBox.textContent = error.message;
+      });
+  } catch (error) {
+    console.error(error);
+    showMessage("Could not verify this connection.");
+    statusBox.textContent = error.message;
+  }
+}
+
+peopleBox.addEventListener("click", event => {
+  const button = event.target.closest("button[data-uid]");
+  if (!button) return;
+  const connection = connections.find(c => c.otherUid === button.dataset.uid);
+  if (connection) openChat(connection);
+});
+
+document.getElementById("composer").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const text = input.value.trim();
+  if (!text || !currentUser || !selected || loadingMessages) return;
+
+  loadingMessages = true;
+  sendBtn.disabled = true;
+
+  try {
+    // Re-validate acceptance immediately before sending.
+    const connectionDoc = await db.collection("connections").doc(selected.id).get();
+
+    if (!connectionDoc.exists) throw new Error("Connection not found.");
+
+    const c = connectionDoc.data();
+    const valid = c.status === "accepted" &&
+      [c.requester_uid, c.recipient_uid].includes(currentUser.uid) &&
+      [c.requester_uid, c.recipient_uid].includes(selected.otherUid) &&
+      c.requester_uid !== c.recipient_uid;
+
+    if (!valid) throw new Error("You can message accepted connections only.");
+
+    const cid = conversationId(currentUser.uid, selected.otherUid);
+    await db.collection("conversations").doc(cid)
+      .collection("messages").add({
+        sender_uid: currentUser.uid,
+        recipient_uid: selected.otherUid,
+        text: text,
+        created_at: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+    input.value = "";
+    statusBox.textContent = "Message sent.";
+  } catch (error) {
+    console.error(error);
+    statusBox.textContent = error.message || "Message could not be sent.";
+  } finally {
+    loadingMessages = false;
+    sendBtn.disabled = !selected || input.disabled;
+  }
+});
+
+auth.onAuthStateChanged(async user => {
+  if (!user) {
+    window.location.replace("login.html");
+    return;
+  }
+
+  currentUser = user;
+  statusBox.textContent = "Signed in as " + (user.email || "MissVoice user");
+  await loadConnections();
+});
+
+document.getElementById("logout").addEventListener("click", async event => {
+  event.preventDefault();
+  if (unsubscribeMessages) unsubscribeMessages();
+
+  try {
+    await auth.signOut();
+    localStorage.removeItem("missvoice_user");
+    window.location.replace("login.html");
+  } catch (error) {
+    statusBox.textContent = "Logout failed: " + error.message;
+  }
+});
+</script>
+<script src="js/layout.js"></script>
+</body>
+</html>

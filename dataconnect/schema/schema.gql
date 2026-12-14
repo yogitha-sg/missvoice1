@@ -1,0 +1,34 @@
+type User @table {
+  displayName: String!
+  email: String!
+  avatarUrl: String
+  bio: String
+}
+
+type Connection @table {
+  userA: User!
+  userB: User!
+  status: String!
+  relationshipNicknames: String
+}
+
+type VoiceNote @table {
+  audioUrl: String!
+  durationSeconds: Int!
+  emotionTag: String!
+  createdAt: Timestamp!
+  connection: Connection!
+  sender: User!
+}
+
+type InteractionLog @table {
+  lastInteractionAt: Timestamp!
+  connection: Connection!
+}
+
+type Reaction @table {
+  emojiType: String!
+  createdAt: Timestamp!
+  voiceNote: VoiceNote!
+  reactor: User!
+}

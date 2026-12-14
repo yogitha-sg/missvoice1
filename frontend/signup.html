@@ -1,0 +1,282 @@
+﻿
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MissVoice | Sign Up</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      padding: 20px; background: #080d18; color: #f1f5f9;
+      font-family: Arial, sans-serif;
+    }
+    .card {
+      width: 100%; max-width: 440px; padding: 32px;
+      border: 1px solid #263449; border-radius: 18px;
+      background: #111a2a; box-shadow: 0 18px 50px #0005;
+    }
+    .logo {
+      text-align: center; font-size: 25px; font-weight: 800;
+      color: #38bdf8; letter-spacing: 1px;
+    }
+    .subtitle { text-align: center; color: #94a3b8; margin: 12px 0 24px; }
+    label { display: block; margin: 16px 0 7px; font-size: 14px; }
+    input {
+      width: 100%; padding: 12px; border-radius: 9px;
+      border: 1px solid #334155; background: #0b1220;
+      color: white; outline: none;
+    }
+    input:focus { border-color: #38bdf8; }
+    .id-row { display: flex; gap: 8px; }
+    .id-row input { min-width: 0; flex: 1; }
+    button {
+      cursor: pointer; border: 0; border-radius: 9px;
+      padding: 12px; font-weight: 700;
+    }
+    .generate { background: #243449; color: #e2e8f0; }
+    .submit {
+      width: 100%; margin-top: 22px; background: #0284c7;
+      color: white; font-size: 15px;
+    }
+    button:disabled { opacity: .6; cursor: wait; }
+    .alert { display: none; padding: 12px; border-radius: 8px;
+      margin-top: 14px; overflow-wrap: anywhere; font-size: 14px; }
+    .error { background: #451a1a; color: #fecaca; }
+    .success { background: #123b2a; color: #bbf7d0; }
+    .footer { text-align: center; margin-top: 22px; color: #94a3b8; font-size: 14px; }
+    a { color: #38bdf8; text-decoration: none; }
+    .hint { color: #94a3b8; font-size: 12px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="logo"><i class="fa-solid fa-hands-asl-interpreting"></i> MISSVOICE</div>
+    <p class="subtitle">Create your account and get a unique ID</p>
+
+    <div id="errorAlert" class="alert error" role="alert"></div>
+    <div id="successAlert" class="alert success" role="status"></div>
+
+    <form id="signupForm">
+      <label for="fullName">Full Name</label>
+      <input id="fullName" type="text" autocomplete="name" required maxlength="80">
+
+      <label for="missvoiceId">MissVoice ID</label>
+      <div class="id-row">
+        <input id="missvoiceId" type="text" required minlength="3" maxlength="30"
+               pattern="[a-zA-Z0-9_]+" autocomplete="username">
+        <button class="generate" id="generateBtn" type="button">Generate</button>
+      </div>
+      <div class="hint">Use 3–30 letters, numbers or underscores. Your ID is public.</div>
+
+      <label for="email">Email Address</label>
+      <input id="email" type="email" autocomplete="email" required>
+
+      <label for="password">Password</label>
+      <input id="password" type="password" minlength="6"
+             autocomplete="new-password" required>
+      <div class="hint">Minimum 6 characters.</div>
+
+      <button class="submit" id="submitBtn" type="submit">
+        <i class="fa-solid fa-user-plus"></i> Create Account
+      </button>
+    </form>
+
+    <div class="footer">Already registered? <a href="login.html">Sign in</a></div>
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBGOus9rpU4WzOyotI4AvZTbrI57yrVQDM",
+      authDomain: "miss-voice-5-0.firebaseapp.com",
+      projectId: "miss-voice-5-0",
+      storageBucket: "miss-voice-5-0.firebasestorage.app",
+      messagingSenderId: "148003096506",
+      appId: "1:148003096506:web:69baaee4c82b29342a7f83",
+      measurementId: "G-4BV1ME94XX"
+    };
+
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    const form = document.getElementById("signupForm");
+    const nameInput = document.getElementById("fullName");
+    const idInput = document.getElementById("missvoiceId");
+    const emailInput = document.getElementById("email");
+    const passwordInput = document.getElementById("password");
+    const submitBtn = document.getElementById("submitBtn");
+    const generateBtn = document.getElementById("generateBtn");
+    const errorBox = document.getElementById("errorAlert");
+    const successBox = document.getElementById("successAlert");
+
+    let busy = false;
+    let idManuallyEdited = false;
+
+    function generateId(name = "") {
+      const prefix = name.toLowerCase().replace(/[^a-z0-9]/g, "")
+        .slice(0, 20) || "voice";
+      return prefix + "_" + Math.floor(1000 + Math.random() * 9000);
+    }
+
+    idInput.value = generateId();
+
+    nameInput.addEventListener("input", () => {
+      if (!idManuallyEdited) idInput.value = generateId(nameInput.value);
+    });
+
+    generateBtn.addEventListener("click", () => {
+      idManuallyEdited = false;
+      idInput.value = generateId(nameInput.value);
+    });
+
+    idInput.addEventListener("input", () => {
+      idManuallyEdited = true;
+      idInput.value = idInput.value.toLowerCase().replace(/^@+/, "");
+    });
+
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.style.display = "block";
+      successBox.style.display = "none";
+    }
+
+    function showSuccess(message) {
+      successBox.textContent = message;
+      successBox.style.display = "block";
+      errorBox.style.display = "none";
+    }
+
+    function friendlyError(error) {
+      console.error("Signup error:", error.code, error.message);
+
+      if (error.message === "USERNAME_TAKEN")
+        return "That MissVoice ID is already taken. Generate another ID.";
+      if (error.code === "auth/email-already-in-use")
+        return "This email already has an account. Please sign in.";
+      if (error.code === "auth/invalid-email")
+        return "Enter a valid email address.";
+      if (error.code === "auth/weak-password")
+        return "Use a password with at least 6 characters.";
+      if (error.code === "auth/operation-not-allowed")
+        return "Enable Email/Password in Firebase Authentication settings.";
+      if (error.code === "auth/network-request-failed")
+        return "Network error. Check your internet connection.";
+      if (error.code === "permission-denied" ||
+          (error.message || "").includes("Missing or insufficient permissions"))
+        return "Firestore denied access. Check your published Firestore rules.";
+      return error.message || "Signup failed. Please try again.";
+    }
+
+    async function reserveUsername(id, uid, name) {
+      const usernameRef = db.collection("usernames").doc(id);
+      const publicRef = db.collection("public_profiles").doc(uid);
+
+      await db.runTransaction(async transaction => {
+        const existing = await transaction.get(usernameRef);
+        if (existing.exists) throw new Error("USERNAME_TAKEN");
+
+        transaction.set(usernameRef, {
+          uid,
+          claimed: true,
+          created_at: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+        transaction.set(publicRef, {
+          uid,
+          name,
+          missvoice_id: id
+        });
+      });
+    }
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (busy) return;
+
+      errorBox.style.display = "none";
+      successBox.style.display = "none";
+
+      const name = nameInput.value.trim();
+      const email = emailInput.value.trim().toLowerCase();
+      const password = passwordInput.value;
+      const missvoiceId = idInput.value.trim().replace(/^@+/, "").toLowerCase();
+
+      if (!name) return showError("Enter your full name.");
+      if (!/^[a-z0-9_]{3,30}$/.test(missvoiceId))
+        return showError("MissVoice ID must contain 3–30 letters, numbers or underscores.");
+
+      busy = true;
+      submitBtn.disabled = true;
+      generateBtn.disabled = true;
+      submitBtn.textContent = "Creating account...";
+
+      let user = null;
+      let usernameReserved = false;
+
+      try {
+        const credential = await auth.createUserWithEmailAndPassword(email, password);
+        user = credential.user;
+        await user.updateProfile({ displayName: name });
+
+        await reserveUsername(missvoiceId, user.uid, name);
+        usernameReserved = true;
+
+        await db.collection("users").doc(user.uid).set({
+          uid: user.uid,
+          name,
+          missvoice_id: missvoiceId,
+          email,
+          created_at: firebase.firestore.FieldValue.serverTimestamp(),
+          last_login: null,
+          is_online: false,
+          email_verified: false
+        });
+
+        await user.sendEmailVerification();
+        await auth.signOut();
+
+        ["token", "user_email", "user_uid", "missvoice_id", "name"]
+          .forEach(key => localStorage.removeItem(key));
+
+        form.reset();
+        idInput.value = generateId();
+        idManuallyEdited = false;
+
+        showSuccess(
+          "Account created! A verification email was sent to " + email +
+          ". Verify your email before signing in. Your MissVoice ID is @" +
+          missvoiceId + "."
+        );
+      } catch (error) {
+        console.error("Signup process failed:", error);
+
+        // Clean up the newly created Auth account only if database setup failed.
+        // If the ID reservation succeeded, do not delete the account automatically:
+        // the reservation may need recovery rather than risking inconsistent records.
+        if (user && !usernameReserved) {
+          try { await user.delete(); }
+          catch (cleanupError) {
+            console.warn("Could not clean up incomplete Auth account:", cleanupError);
+          }
+          try { await auth.signOut(); } catch (_) {}
+        }
+
+        showError(friendlyError(error));
+      } finally {
+        busy = false;
+        submitBtn.disabled = false;
+        generateBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fa-solid fa-user-plus"></i> Create Account';
+      }
+    });
+  </script>
+</body>
+</html>

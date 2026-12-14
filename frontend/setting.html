@@ -1,0 +1,492 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Settings — MissVoice</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/theme.css">
+    <style>
+        :root {
+            --bg-main: #0F172A;
+            --bg-card: #1E293B;
+            --border-color: #334155;
+            --accent: #38BDF8;
+            --success: #10B981;
+            --danger: #EF4444;
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: var(--bg-main);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+        }
+
+        aside {
+            width: 260px;
+            background: var(--bg-card);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            position: fixed;
+            height: 100vh;
+            top: 0;
+            left: 0;
+        }
+
+        .logo {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--text-main);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin-bottom: 2rem;
+        }
+
+        .logo i { color: var(--accent); }
+
+        .nav-menu {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            flex: 1;
+        }
+
+        .nav-item a {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            padding: 0.8rem 1rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        .nav-item.active a,
+        .nav-item a:hover {
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent);
+        }
+
+        main {
+            margin-left: 260px;
+            flex: 1;
+            padding: 2.5rem;
+            max-width: 960px;
+        }
+
+        .settings-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .section-title {
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.75rem;
+        }
+
+        .form-group { margin-bottom: 1.5rem; }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .form-group input {
+            width: 100%;
+            background: #0F172A;
+            border: 1px solid var(--border-color);
+            padding: 0.85rem 1rem;
+            border-radius: 10px;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .form-group input:focus { border-color: var(--accent); }
+
+        .form-group input:disabled {
+            background: #182234;
+            color: var(--text-muted);
+            cursor: not-allowed;
+        }
+
+        .button-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-top: 2rem;
+        }
+
+        .btn-save,
+        .btn-logout {
+            padding: 0.85rem 1.4rem;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        .btn-save {
+            background: var(--accent);
+            color: #0F172A;
+            border: none;
+        }
+
+        .btn-logout {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--danger);
+            border: 1px solid var(--danger);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .status-msg {
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            font-weight: 600;
+            display: none;
+            overflow-wrap: anywhere;
+        }
+
+        .status-msg.success {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            display: block;
+        }
+
+        .status-msg.error {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+            display: block;
+        }
+
+        .help-text {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            line-height: 1.5;
+            margin-top: 0.5rem;
+        }
+
+        @media (max-width: 760px) {
+            body { display: block; }
+
+            aside {
+                position: static;
+                width: 100%;
+                height: auto;
+                padding: 1rem;
+            }
+
+            .nav-menu {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .nav-item a {
+                padding: 0.7rem;
+                font-size: 0.9rem;
+            }
+
+            main {
+                margin-left: 0;
+                padding: 1rem;
+                max-width: none;
+            }
+
+            .settings-card { padding: 1.25rem; }
+        }
+    </style>
+</head>
+
+<body>
+    <aside class="sidebar"></aside>
+
+    <main>
+        <h1 style="margin-bottom: 1.5rem;">Account Settings</h1>
+
+        <div id="statusAlert" class="status-msg" role="status" aria-live="polite"></div>
+
+        <form id="settingsForm" class="settings-card">
+            <h3 class="section-title">Profile Information</h3>
+
+            <div class="form-group">
+                <label for="missvoiceIdInput">MissVoice ID (Permanent)</label>
+                <input type="text" id="missvoiceIdInput" disabled>
+            </div>
+
+            <div class="form-group">
+                <label for="nameInput">Full Name</label>
+                <input type="text" id="nameInput" placeholder="Enter your full name"
+                       maxlength="100" required>
+            </div>
+
+            <div class="form-group">
+                <label for="emailInput">Email Address</label>
+                <input type="email" id="emailInput" disabled>
+                <p class="help-text">
+                    Your sign-in email cannot be changed from this page.
+                </p>
+            </div>
+
+            <div class="button-row">
+                <button type="submit" class="btn-save" id="saveProfileBtn">
+                    <i class="fa-solid fa-floppy-disk"></i> Save Profile
+                </button>
+                <button type="button" class="btn-logout" id="logoutBtn">
+                    <i class="fa-solid fa-right-from-bracket"></i> Log Out
+                </button>
+            </div>
+        </form>
+
+        <form id="passwordForm" class="settings-card">
+            <h3 class="section-title">Change Password</h3>
+
+            <div class="form-group">
+                <label for="currentPasswordInput">Current Password</label>
+                <input type="password" id="currentPasswordInput"
+                       placeholder="Enter current password"
+                       autocomplete="current-password" required>
+            </div>
+
+            <div class="form-group">
+                <label for="passwordInput">New Password</label>
+                <input type="password" id="passwordInput"
+                       placeholder="Enter new password"
+                       minlength="6" autocomplete="new-password" required>
+                <p class="help-text">Use at least 6 characters.</p>
+            </div>
+
+            <button type="submit" class="btn-save" id="changePasswordBtn">
+                <i class="fa-solid fa-key"></i> Change Password
+            </button>
+        </form>
+    </main>
+
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBGOus9rpU4WzOyotI4AvZTbrI57yrVQDM",
+            authDomain: "miss-voice-5-0.firebaseapp.com",
+            projectId: "miss-voice-5-0",
+            storageBucket: "miss-voice-5-0.firebasestorage.app",
+            messagingSenderId: "148003096506",
+            appId: "1:148003096506:web:69baaee4c82b29342a7f83",
+            measurementId: "G-4BV1ME94XX"
+        };
+
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        const statusAlert = document.getElementById("statusAlert");
+        const settingsForm = document.getElementById("settingsForm");
+        const passwordForm = document.getElementById("passwordForm");
+
+        let currentUser = null;
+        let originalName = "";
+        let originalMissVoiceId = "";
+
+        function showMessage(message, type) {
+            statusAlert.textContent = message;
+            statusAlert.className = "status-msg " + type;
+        }
+
+        function friendlyError(error) {
+            const messages = {
+                "auth/wrong-password": "Your current password is incorrect.",
+                "auth/invalid-credential": "Your current password is incorrect. Please try again.",
+                "auth/weak-password": "Choose a stronger password with at least 6 characters.",
+                "auth/requires-recent-login": "Please log out and log in again before changing your password.",
+                "auth/too-many-requests": "Too many attempts. Please wait and try again.",
+                "permission-denied": "Firestore permission denied. Save the final Firebase rules before testing this feature.",
+                "unavailable": "Firebase is temporarily unavailable. Please try again."
+            };
+
+            return messages[error.code] ||
+                error.message ||
+                "Something went wrong. Please try again.";
+        }
+
+        async function loadProfile(user) {
+            try {
+                const userDoc = await db.collection("users").doc(user.uid).get();
+
+                if (!userDoc.exists) {
+                    showMessage(
+                        "Your user profile was not found in Firestore. Please check your signup setup.",
+                        "error"
+                    );
+                    return;
+                }
+
+                const data = userDoc.data();
+
+                originalName = data.name || "";
+                originalMissVoiceId = data.missvoice_id ||
+                    localStorage.getItem("missvoice_id") || "";
+
+                document.getElementById("missvoiceIdInput").value =
+                    originalMissVoiceId;
+                document.getElementById("nameInput").value = originalName;
+                document.getElementById("emailInput").value = user.email || "";
+
+                localStorage.setItem("missvoice_id", originalMissVoiceId);
+            } catch (error) {
+                console.error("Failed to load profile:", error);
+                showMessage(friendlyError(error), "error");
+            }
+        }
+
+        auth.onAuthStateChanged(async user => {
+            if (!user) {
+                window.location.replace("login.html");
+                return;
+            }
+
+            currentUser = user;
+            await loadProfile(user);
+        });
+
+        settingsForm.addEventListener("submit", async event => {
+            event.preventDefault();
+
+            if (!currentUser) {
+                showMessage("Please log in again.", "error");
+                return;
+            }
+
+            const newName = document.getElementById("nameInput").value.trim();
+            const saveButton = document.getElementById("saveProfileBtn");
+
+            if (!newName) {
+                showMessage("Please enter your full name.", "error");
+                return;
+            }
+
+            saveButton.disabled = true;
+
+            try {
+                const userRef = db.collection("users").doc(currentUser.uid);
+
+                await userRef.update({
+                    name: newName
+                });
+
+                // Update the public profile used by Search User.
+                // This document contains no email or password.
+                if (originalMissVoiceId) {
+                    await db.collection("public_profiles")
+                        .doc(currentUser.uid)
+                        .set({
+                            uid: currentUser.uid,
+                            name: newName,
+                            missvoice_id: originalMissVoiceId
+                        }, { merge: true });
+                }
+
+                originalName = newName;
+                showMessage("Profile updated successfully!", "success");
+            } catch (error) {
+                console.error("Profile update failed:", error);
+                showMessage(friendlyError(error), "error");
+            } finally {
+                saveButton.disabled = false;
+            }
+        });
+
+        passwordForm.addEventListener("submit", async event => {
+            event.preventDefault();
+
+            if (!currentUser || !currentUser.email) {
+                showMessage("Please log in again before changing your password.", "error");
+                return;
+            }
+
+            const currentPassword =
+                document.getElementById("currentPasswordInput").value;
+            const newPassword =
+                document.getElementById("passwordInput").value;
+            const changeButton = document.getElementById("changePasswordBtn");
+
+            if (newPassword.length < 6) {
+                showMessage("The new password must contain at least 6 characters.", "error");
+                return;
+            }
+
+            if (currentPassword === newPassword) {
+                showMessage("Your new password must be different from the current password.", "error");
+                return;
+            }
+
+            changeButton.disabled = true;
+
+            try {
+                const credential = firebase.auth.EmailAuthProvider.credential(
+                    currentUser.email,
+                    currentPassword
+                );
+
+                await currentUser.reauthenticateWithCredential(credential);
+                await currentUser.updatePassword(newPassword);
+
+                passwordForm.reset();
+                showMessage("Password changed successfully!", "success");
+            } catch (error) {
+                console.error("Password change failed:", error);
+                showMessage(friendlyError(error), "error");
+            } finally {
+                changeButton.disabled = false;
+            }
+        });
+
+        document.getElementById("logoutBtn").addEventListener("click", async () => {
+            try {
+                await auth.signOut();
+                localStorage.removeItem("missvoice_id");
+                window.location.replace("login.html");
+            } catch (error) {
+                console.error("Logout failed:", error);
+                showMessage("Could not log out. Please try again.", "error");
+            }
+        });
+    </script>
+    <script src="js/layout.js"></script>
+</body>
+</html>
+```

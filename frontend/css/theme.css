@@ -1,0 +1,241 @@
+:root {
+  --bg-main: #0f172a;
+  --bg-sidebar: #162033;
+  --bg-card: #1e293b;
+  --bg-input: #0f172a;
+  --border: #2d3e56;
+  --blue-primary: #38bdf8;
+  --blue-deep: #0284c7;
+  --blue-soft: rgba(56, 189, 248, 0.14);
+  --blue-glow: rgba(56, 189, 248, 0.28);
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --danger: #ef4444;
+  --success: #10b981;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--bg-main);
+  color: var(--text-main);
+  font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+  min-height: 100vh;
+}
+
+.app, .layout, .dashboard-container {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Unified Sky-Blue & Navy Sidebar (Locked Dimensions Across All Pages) */
+.sidebar, aside.sidebar {
+  width: 270px !important;
+  min-width: 270px !important;
+  max-width: 270px !important;
+  flex-shrink: 0 !important;
+  background: var(--bg-sidebar) !important;
+  border-right: 1px solid var(--border) !important;
+  padding: 24px 20px !important;
+  margin: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 100vh !important;
+}
+
+.sidebar .brand {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  font-size: 22px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.5px !important;
+  color: var(--text-main) !important;
+  margin: 0 0 30px 0 !important;
+  padding: 0 !important;
+  text-decoration: none !important;
+}
+
+.sidebar .brand i {
+  color: var(--blue-primary) !important;
+  font-size: 26px !important;
+  width: auto !important;
+}
+
+.sidebar .brand span {
+  color: var(--text-main) !important;
+}
+
+.sidebar .nav {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.sidebar .nav a {
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  padding: 13px 16px !important;
+  margin: 0 !important;
+  color: #cbd5e1 !important;
+  text-decoration: none !important;
+  border-radius: 12px !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  transition: all 0.2s ease !important;
+  border: 1px solid transparent !important;
+}
+
+.sidebar .nav a i {
+  width: 20px !important;
+  min-width: 20px !important;
+  text-align: center !important;
+  color: var(--text-muted) !important;
+  font-size: 16px !important;
+  margin: 0 !important;
+  transition: color 0.2s ease !important;
+}
+
+.sidebar .nav a:hover,
+.sidebar .nav a.active {
+  background: var(--blue-soft) !important;
+  color: var(--blue-primary) !important;
+  border-color: rgba(56, 189, 248, 0.25) !important;
+}
+
+.sidebar .nav a:hover i,
+.sidebar .nav a.active i {
+  color: var(--blue-primary) !important;
+}
+
+/* Unified Profile Footer Card */
+.sidebar .profile-box {
+  margin-top: auto !important;
+  padding: 12px !important;
+  background: var(--bg-main) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 14px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 11px !important;
+}
+
+.sidebar .avatar-badge {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 10px !important;
+  background: linear-gradient(135deg, var(--blue-primary), var(--blue-deep)) !important;
+  color: #061826 !important;
+  font-weight: 800 !important;
+  font-size: 17px !important;
+  display: grid !important;
+  place-items: center !important;
+  flex-shrink: 0 !important;
+}
+
+.sidebar .profile-meta {
+  min-width: 0 !important;
+  flex: 1 !important;
+}
+
+.sidebar .profile-meta strong {
+  display: block !important;
+  font-size: 13.5px !important;
+  color: var(--text-main) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.sidebar .profile-meta span {
+  display: block !important;
+  font-size: 12px !important;
+  color: var(--blue-primary) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.sidebar .logout-icon-btn {
+  color: var(--text-muted) !important;
+  padding: 6px !important;
+  border-radius: 8px !important;
+  transition: 0.2s !important;
+  text-decoration: none !important;
+}
+
+.sidebar .logout-icon-btn:hover {
+  color: var(--danger) !important;
+  background: rgba(239, 68, 68, 0.12) !important;
+}
+
+/* Unified Main Content Cards, Buttons & Tabs */
+.main, main.main {
+  flex: 1;
+  min-width: 0;
+  padding: 36px 42px;
+  background: var(--bg-main);
+}
+
+.card, .panel {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 18px !important;
+}
+
+/* Force all primary/tab buttons to Blue-on-Blue instead of Purple */
+.btn-primary, .btn-blue, .tab-btn.active {
+  background: linear-gradient(135deg, var(--blue-primary), var(--blue-deep)) !important;
+  color: #061826 !important;
+  border: none !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 14px var(--blue-glow);
+}
+
+.tab-btn {
+  background: var(--bg-card) !important;
+  color: #cbd5e1 !important;
+  border: 1px solid var(--border) !important;
+}
+
+input, select, textarea {
+  background: var(--bg-input) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text-main) !important;
+  border-radius: 10px;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: var(--blue-primary) !important;
+  outline: none;
+  box-shadow: 0 0 0 3px var(--blue-soft);
+}
+
+@media (max-width: 768px) {
+  .app, .layout, .dashboard-container {
+    flex-direction: column;
+  }
+  .sidebar, aside.sidebar {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    min-height: auto !important;
+    padding: 16px !important;
+  }
+  .sidebar .nav {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 6px !important;
+  }
+  .main, main.main {
+    padding: 20px 16px;
+  }
+}

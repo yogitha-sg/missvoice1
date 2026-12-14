@@ -1,0 +1,156 @@
+mutation CreateUserData @auth(level: USER) {
+  user_insert(data: {
+    id_expr: "auth.uid",
+    displayName: "New User",
+    email: "user@example.com"
+  })
+}
+
+mutation UpdateUserBio($bio: String!) @auth(level: USER) {
+  user_update(key: {id_expr: "auth.uid"}, data: {bio: $bio})
+}
+
+mutation DeleteUserAccount @auth(level: USER) {
+  user_delete(key: {id_expr: "auth.uid"})
+}
+
+query GetMyProfile @auth(level: USER) {
+  user(key: {id_expr: "auth.uid"}) {
+    displayName
+    email
+    bio
+  }
+}
+
+query ListAllUsers @auth(level: PUBLIC, insecureReason: "Listing users is intended for discovery.") {
+  users {
+    displayName
+    email
+  }
+}
+
+mutation CreateConnection($userBId: UUID!) @auth(level: USER) {
+  connection_insert(data: {
+    userAId_expr: "auth.uid",
+    userBId: $userBId,
+    status: "pending"
+  })
+}
+
+mutation UpdateConnectionStatus($id: UUID!, $status: String!) @auth(level: USER) {
+  connection_update(key: {id: $id}, data: {status: $status})
+}
+
+mutation DeleteConnection($id: UUID!) @auth(level: USER) {
+  connection_delete(key: {id: $id})
+}
+
+query GetConnection($id: UUID!) @auth(level: USER) {
+  connection(key: {id: $id}) {
+    userAId
+    userBId
+    status
+  }
+}
+
+query ListMyConnections @auth(level: USER) {
+  connections(where: {_or: [{userAId: {eq_expr: "auth.uid"}}, {userBId: {eq_expr: "auth.uid"}}]}) {
+    id
+    status
+    userA { displayName }
+    userB { displayName }
+  }
+}
+
+mutation CreateInteractionLog($connectionId: UUID!) @auth(level: USER) {
+  interactionLog_insert(data: {
+    connectionId: $connectionId,
+    lastInteractionAt_expr: "request.time"
+  })
+}
+
+mutation UpdateInteractionLog($id: UUID!) @auth(level: USER) {
+  interactionLog_update(key: {id: $id}, data: {lastInteractionAt_expr: "request.time"})
+}
+
+mutation DeleteInteractionLog($id: UUID!) @auth(level: USER) {
+  interactionLog_delete(key: {id: $id})
+}
+
+query GetInteractionLog($id: UUID!) @auth(level: USER) {
+  interactionLog(key: {id: $id}) {
+    lastInteractionAt
+  }
+}
+
+query ListConnectionLogs($connectionId: UUID!) @auth(level: USER) {
+  interactionLogs(where: {connectionId: {eq: $connectionId}}) {
+    lastInteractionAt
+  }
+}
+
+mutation CreateReaction($voiceNoteId: UUID!, $emojiType: String!) @auth(level: USER) {
+  reaction_insert(data: {
+    voiceNoteId: $voiceNoteId,
+    reactorId_expr: "auth.uid",
+    emojiType: $emojiType,
+    createdAt_expr: "request.time"
+  })
+}
+
+mutation UpdateReaction($id: UUID!, $emoji: String!) @auth(level: USER) {
+  reaction_update(key: {id: $id}, data: {emojiType: $emoji})
+}
+
+mutation DeleteReaction($id: UUID!) @auth(level: USER) {
+  reaction_delete(key: {id: $id})
+}
+
+query GetReaction($id: UUID!) @auth(level: USER) {
+  reaction(key: {id: $id}) {
+    emojiType
+    reactor { displayName }
+  }
+}
+
+query ListVoiceNoteReactions($voiceNoteId: UUID!) @auth(level: USER) {
+  reactions(where: {voiceNoteId: {eq: $voiceNoteId}}) {
+    emojiType
+    reactor { displayName }
+  }
+}
+
+mutation CreateVoiceNote($connectionId: UUID!, $audioUrl: String!, $duration: Int!, $emotion: String!) @auth(level: USER) {
+  voiceNote_insert(data: {
+    connectionId: $connectionId,
+    senderId_expr: "auth.uid",
+    audioUrl: $audioUrl,
+    durationSeconds: $duration,
+    emotionTag: $emotion,
+    createdAt_expr: "request.time"
+  })
+}
+
+mutation UpdateVoiceNoteTag($id: UUID!, $tag: String!) @auth(level: USER) {
+  voiceNote_update(key: {id: $id}, data: {emotionTag: $tag})
+}
+
+mutation DeleteVoiceNote($id: UUID!) @auth(level: USER) {
+  voiceNote_delete(key: {id: $id})
+}
+
+query GetVoiceNote($id: UUID!) @auth(level: USER) {
+  voiceNote(key: {id: $id}) {
+    audioUrl
+    emotionTag
+    sender { displayName }
+  }
+}
+
+query ListConnectionVoiceNotes($connectionId: UUID!) @auth(level: USER) {
+  voiceNotes(where: {connectionId: {eq: $connectionId}}, orderBy: [{createdAt: DESC}]) {
+    audioUrl
+    createdAt
+    sender { displayName }
+  }
+}

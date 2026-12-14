@@ -1,0 +1,341 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Profile — MissVoice</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="css/theme.css">
+<style>
+:root{
+  --bg-main:#0F172A;
+  --bg-card:#1E293B;
+  --border-color:#334155;
+  --accent:#38BDF8;
+  --text-main:#F8FAFC;
+  --text-muted:#94A3B8;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:var(--bg-main);color:var(--text-main);min-height:100vh}
+aside{
+  width:260px;background:var(--bg-card);border-right:1px solid var(--border-color);
+  display:flex;flex-direction:column;padding:1.5rem;position:fixed;inset:0 auto 0 0;
+  overflow-y:auto
+}
+.logo{
+  font-size:1.4rem;font-weight:800;color:var(--text-main);text-decoration:none;
+  display:flex;align-items:center;gap:.6rem;margin-bottom:2rem
+}
+.logo i{color:var(--accent)}
+.nav-menu{list-style:none;display:flex;flex-direction:column;gap:.5rem}
+.nav-item a{
+  display:flex;align-items:center;gap:.85rem;padding:.8rem 1rem;
+  color:var(--text-muted);text-decoration:none;border-radius:10px;font-weight:600
+}
+.nav-item a i{width:20px}
+.nav-item.active a,.nav-item a:hover{background:rgba(56,189,248,.1);color:var(--accent)}
+main{margin-left:260px;padding:2.5rem;max-width:1000px}
+.page-heading{margin-bottom:1.5rem}
+.page-heading p{color:var(--text-muted);margin-top:.5rem;line-height:1.5}
+.card{
+  background:var(--bg-card);border:1px solid var(--border-color);
+  border-radius:20px;padding:2rem;margin-bottom:1.5rem
+}
+.profile-top{text-align:center;padding:1rem 0 1.5rem}
+.avatar-lg{
+  width:90px;height:90px;border-radius:24px;background:var(--accent);color:#0F172A;
+  display:inline-flex;align-items:center;justify-content:center;font-size:2.5rem;
+  font-weight:800;margin-bottom:1.25rem
+}
+.muted{color:var(--text-muted);font-size:.92rem;line-height:1.6}
+.id-copy-box{
+  background:#0F172A;border:1px dashed var(--accent);padding:.85rem 1.25rem;
+  border-radius:12px;color:var(--accent);font-size:1.1rem;font-weight:700;
+  display:inline-flex;align-items:center;gap:1rem;margin:1.3rem 0;cursor:pointer;
+  overflow-wrap:anywhere
+}
+.id-copy-box:hover{background:#17243a}
+.field{margin-bottom:1.2rem;text-align:left}
+label{display:block;margin-bottom:.5rem;font-size:.9rem;font-weight:600}
+input{
+  width:100%;padding:.85rem 1rem;border:1px solid var(--border-color);
+  border-radius:10px;background:#0F172A;color:white;font-size:1rem;outline:none
+}
+input:focus{border-color:var(--accent)}
+input:disabled{opacity:.7;cursor:not-allowed}
+.actions{display:flex;gap:.8rem;flex-wrap:wrap;margin-top:1.3rem}
+.btn{
+  border:0;border-radius:10px;padding:.85rem 1.1rem;font-weight:700;
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.5rem
+}
+.btn-primary{background:var(--accent);color:#0F172A}
+.btn-secondary{background:#334155;color:white}
+.btn-danger{background:#7f1d1d;color:white}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.status{font-size:.9rem;line-height:1.6;margin:1rem 0;color:var(--accent);overflow-wrap:anywhere}
+hr{border:0;border-top:1px solid var(--border-color);margin:1.5rem 0}
+.section-title{margin-bottom:1.2rem}
+@media(max-width:700px){
+  aside{position:relative;width:100%;height:auto;padding:1rem}
+  .logo{margin-bottom:1rem}
+  .nav-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nav-item a{padding:.7rem;font-size:.9rem}
+  main{margin-left:0;padding:1.2rem}
+  .card{padding:1.2rem}
+}
+</style>
+</head>
+
+<body>
+<aside class="sidebar"></aside>
+
+<main>
+  <div class="page-heading">
+    <h1>My Profile</h1>
+    <p>Manage your MissVoice identity and account information.</p>
+  </div>
+
+  <section class="card">
+    <div class="profile-top">
+      <div class="avatar-lg" id="profAvatar">U</div>
+      <h2 id="profName">Loading profile...</h2>
+      <p class="muted" id="profEmail" style="margin-top:.5rem"></p>
+
+      <button type="button" class="id-copy-box" id="copyIdBtn">
+        <span id="profId">@loading</span>
+        <i class="fa-regular fa-copy"></i>
+      </button>
+      <p class="muted">Copy your MissVoice ID to share it with other users.</p>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite">Checking authentication...</div>
+  </section>
+
+  <section class="card">
+    <h2 class="section-title">Edit Profile</h2>
+    <form id="profileForm">
+      <div class="field">
+        <label for="name">Display name</label>
+        <input id="name" type="text" maxlength="60" autocomplete="name" required>
+      </div>
+
+      <div class="field">
+        <label for="missvoiceId">MissVoice ID</label>
+        <input id="missvoiceId" type="text" disabled>
+        <p class="muted" style="margin-top:.4rem">Your unique ID cannot be changed here.</p>
+      </div>
+
+      <div class="field">
+        <label for="email">Email address</label>
+        <input id="email" type="email" disabled>
+        <p class="muted" style="margin-top:.4rem">Email changes must be completed through Firebase Authentication.</p>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="saveBtn" type="submit">
+          <i class="fa-solid fa-floppy-disk"></i> Save Changes
+        </button>
+        <button class="btn btn-secondary" type="button" id="reloadBtn">
+          <i class="fa-solid fa-rotate"></i> Reload
+        </button>
+        <button class="btn btn-danger" type="button" id="logoutBtn">
+          <i class="fa-solid fa-right-from-bracket"></i> Logout
+        </button>
+      </div>
+    </form>
+  </section>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBGOus9rpU4WzOyotI4AvZTbrI57yrVQDM",
+  authDomain: "miss-voice-5-0.firebaseapp.com",
+  projectId: "miss-voice-5-0",
+  storageBucket: "miss-voice-5-0.firebasestorage.app",
+  messagingSenderId: "148003096506",
+  appId: "1:148003096506:web:69baaee4c82b29342a7f83",
+  measurementId: "G-4BV1ME94XX"
+};
+
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+const statusBox = document.getElementById("status");
+const saveBtn = document.getElementById("saveBtn");
+const nameInput = document.getElementById("name");
+
+let currentUser = null;
+let currentProfile = null;
+
+function setStatus(message, isError = false) {
+  statusBox.textContent = message;
+  statusBox.style.color = isError ? "#fca5a5" : "#38BDF8";
+}
+
+function updateProfileUI(profile, user) {
+  const name = profile.name || user.displayName || "MissVoice User";
+  const missvoiceId = profile.missvoice_id || "Not assigned";
+  const email = user.email || profile.email || "";
+
+  document.getElementById("profName").textContent = name;
+  document.getElementById("profEmail").textContent = email;
+  document.getElementById("profId").textContent =
+    missvoiceId === "Not assigned" ? missvoiceId : "@" + missvoiceId;
+
+  document.getElementById("profAvatar").textContent =
+    name.trim().charAt(0).toUpperCase() || "U";
+
+  nameInput.value = name;
+  document.getElementById("missvoiceId").value =
+    missvoiceId === "Not assigned" ? "" : missvoiceId;
+  document.getElementById("email").value = email;
+}
+
+async function loadProfile() {
+  if (!currentUser) return;
+
+  saveBtn.disabled = true;
+  setStatus("Loading your profile...");
+
+  try {
+    const userDoc = await db.collection("users").doc(currentUser.uid).get();
+
+    if (!userDoc.exists) {
+      currentProfile = {
+        uid: currentUser.uid,
+        name: currentUser.displayName || "",
+        email: currentUser.email || "",
+        missvoice_id: ""
+      };
+      updateProfileUI(currentProfile, currentUser);
+      setStatus("Your profile document was not found. Check your signup flow.");
+      return;
+    }
+
+    currentProfile = userDoc.data();
+    updateProfileUI(currentProfile, currentUser);
+
+    localStorage.setItem("name", currentProfile.name || "");
+    localStorage.setItem("missvoice_id", currentProfile.missvoice_id || "");
+
+    setStatus("Profile loaded successfully.");
+  } catch (error) {
+    console.error("Profile loading failed:", error);
+    setStatus("Could not load your profile. Check Firestore permissions: " + error.message, true);
+  } finally {
+    saveBtn.disabled = false;
+  }
+}
+
+document.getElementById("profileForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!currentUser || !currentProfile) return;
+
+  const name = nameInput.value.trim();
+
+  if (name.length < 2) {
+    setStatus("Please enter a name containing at least 2 characters.", true);
+    return;
+  }
+
+  saveBtn.disabled = true;
+  setStatus("Saving profile...");
+
+  try {
+    // Update only the display name. UID, email and MissVoice ID remain unchanged.
+    await db.collection("users").doc(currentUser.uid).update({
+      name: name
+    });
+
+    currentProfile.name = name;
+
+    if (currentProfile.missvoice_id) {
+      await db.collection("public_profiles").doc(currentUser.uid).set({
+        uid: currentUser.uid,
+        name: name,
+        missvoice_id: currentProfile.missvoice_id
+      });
+    }
+
+    try {
+      await currentUser.updateProfile({ displayName: name });
+    } catch (authProfileError) {
+      // Firestore profile has already been saved.
+      console.warn("Firebase Auth display name update failed:", authProfileError);
+    }
+
+    localStorage.setItem("name", name);
+    localStorage.setItem("missvoice_id", currentProfile.missvoice_id || "");
+
+    updateProfileUI(currentProfile, currentUser);
+    setStatus("Profile updated successfully.");
+  } catch (error) {
+    console.error("Profile update failed:", error);
+    setStatus("Could not save changes. Check your Firestore rules: " + error.message, true);
+  } finally {
+    saveBtn.disabled = false;
+  }
+});
+
+document.getElementById("copyIdBtn").addEventListener("click", async () => {
+  const id = currentProfile && currentProfile.missvoice_id;
+
+  if (!id) {
+    setStatus("No MissVoice ID was found for your account.", true);
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(id);
+    setStatus("MissVoice ID copied: @" + id);
+  } catch (error) {
+    // Fallback for browsers where clipboard access is unavailable.
+    const temporaryInput = document.createElement("textarea");
+    temporaryInput.value = id;
+    temporaryInput.style.position = "fixed";
+    temporaryInput.style.opacity = "0";
+    document.body.appendChild(temporaryInput);
+    temporaryInput.select();
+
+    const copied = document.execCommand("copy");
+    temporaryInput.remove();
+
+    setStatus(copied ? "MissVoice ID copied: @" + id : "Copy failed. Please copy the ID manually.", !copied);
+  }
+});
+
+document.getElementById("reloadBtn").addEventListener("click", loadProfile);
+
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+  const button = document.getElementById("logoutBtn");
+  button.disabled = true;
+
+  try {
+    await auth.signOut();
+    localStorage.removeItem("missvoice_user");
+    window.location.replace("login.html");
+  } catch (error) {
+    setStatus("Logout failed: " + error.message, true);
+    button.disabled = false;
+  }
+});
+
+auth.onAuthStateChanged(user => {
+  if (!user) {
+    window.location.replace("login.html");
+    return;
+  }
+
+  currentUser = user;
+  loadProfile();
+});
+</script>
+<script src="js/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,600 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — MissVoice</title>
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/theme.css">
+    <style>
+        :root {
+            --bg-main: #0F172A;
+            --bg-card: #1E293B;
+            --border-color: #334155;
+            --accent: #38BDF8;
+            --success: #10B981;
+            --danger: #EF4444;
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", system-ui, sans-serif;
+        }
+
+        body {
+            background: var(--bg-main);
+            color: var(--text-main);
+            min-height: 100vh;
+        }
+
+        aside {
+            width: 260px;
+            background: var(--bg-card);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            position: fixed;
+            inset: 0 auto 0 0;
+            height: 100vh;
+            z-index: 10;
+        }
+
+        .logo {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--text-main);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: .6rem;
+            margin-bottom: 2rem;
+        }
+
+        .logo i,
+        .card h2 i {
+            color: var(--accent);
+        }
+
+        .nav-menu {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: .5rem;
+            flex: 1;
+        }
+
+        .nav-item a {
+            display: flex;
+            align-items: center;
+            gap: .85rem;
+            padding: .8rem 1rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: .95rem;
+            transition: .2s;
+        }
+
+        .nav-item.active a,
+        .nav-item a:hover {
+            background: rgba(56, 189, 248, .1);
+            color: var(--accent);
+        }
+
+        .user-pill {
+            background: var(--bg-main);
+            border: 1px solid var(--border-color);
+            padding: .75rem;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            flex-shrink: 0;
+            border-radius: 10px;
+            background: var(--accent);
+            color: var(--bg-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+        }
+
+        .user-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .user-info .name {
+            font-size: .9rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-info .tag {
+            font-size: .75rem;
+            color: var(--accent);
+            overflow-wrap: anywhere;
+        }
+
+        .logout-link {
+            color: var(--text-muted);
+            text-decoration: none;
+        }
+
+        .logout-link:hover {
+            color: var(--danger);
+        }
+
+        main {
+            margin-left: 260px;
+            padding: 2.5rem;
+            max-width: 1480px;
+        }
+
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .header-bar h1 {
+            font-size: 2rem;
+            margin-bottom: .3rem;
+        }
+
+        .muted {
+            color: var(--text-muted);
+        }
+
+        .search-box {
+            position: relative;
+            width: 320px;
+            max-width: 100%;
+        }
+
+        .search-box input {
+            width: 100%;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: .8rem 1rem .8rem 2.5rem;
+            border-radius: 10px;
+            color: var(--text-main);
+            outline: none;
+        }
+
+        .search-box input:focus,
+        .quick-call-card input:focus {
+            border-color: var(--accent);
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+            gap: 2rem;
+        }
+
+        .side-cards {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.75rem;
+            min-width: 0;
+        }
+
+        .card h2 {
+            font-size: 1.25rem;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+        }
+
+        .connection-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .connection-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: .85rem;
+            background: var(--bg-main);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .conn-user {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            min-width: 0;
+        }
+
+        .conn-user .name {
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .conn-user .tag {
+            font-size: .8rem;
+            color: var(--accent);
+            overflow-wrap: anywhere;
+        }
+
+        .connection-actions {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+        }
+
+        .btn-call,
+        .btn-chat {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .4rem;
+            padding: .65rem .9rem;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .btn-call {
+            background: var(--accent);
+            color: var(--bg-main);
+            border: none;
+        }
+
+        .btn-call:hover {
+            background: #7DD3FC;
+        }
+
+        .btn-chat {
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+        }
+
+        .quick-call-card {
+            background: linear-gradient(
+                135deg,
+                rgba(56, 189, 248, .15),
+                rgba(15, 23, 42, .6)
+            );
+            border: 1px solid var(--accent);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .quick-call-card h2 {
+            margin-bottom: 0;
+        }
+
+        .quick-call-card input {
+            width: 100%;
+            background: var(--bg-main);
+            border: 1px solid var(--border-color);
+            padding: .8rem;
+            border-radius: 8px;
+            color: var(--text-main);
+            outline: none;
+        }
+
+        .quick-call-card .btn-call {
+            width: 100%;
+        }
+
+        .status-message {
+            color: var(--text-muted);
+            text-align: center;
+            padding: 2rem 1rem;
+            line-height: 1.7;
+        }
+
+        .privacy-text {
+            color: var(--text-muted);
+            font-size: .9rem;
+            line-height: 1.8;
+        }
+
+        .privacy-text i {
+            color: var(--success);
+        }
+
+        @media (max-width: 950px) {
+            aside {
+                width: 220px;
+                padding: 1rem;
+            }
+
+            main {
+                margin-left: 220px;
+                padding: 1.5rem;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 650px) {
+            aside {
+                width: 100%;
+                height: auto;
+                position: relative;
+                inset: auto;
+            }
+
+            .nav-menu {
+                gap: .2rem;
+            }
+
+            main {
+                margin-left: 0;
+                padding: 1rem;
+            }
+
+            .header-bar {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .header-bar h1 {
+                font-size: 1.6rem;
+            }
+
+            .search-box {
+                width: 100%;
+            }
+
+            .connection-item {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .connection-actions {
+                width: 100%;
+            }
+
+            .connection-actions a {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <aside class="sidebar"></aside>
+
+    <main>
+        <div class="header-bar">
+            <div>
+                <h1>Welcome Back!</h1>
+                <p class="muted">
+                    Start an accessible sign-language video call anytime.
+                </p>
+            </div>
+
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input id="dashboardSearch"
+                       type="text"
+                       placeholder="Search @missvoice_id..."
+                       aria-label="Search MissVoice ID">
+            </div>
+        </div>
+
+        <div class="grid">
+            <section class="card">
+                <h2>
+                    <i class="fa-solid fa-user-group"></i>
+                    Active Connections
+                </h2>
+
+                <div class="connection-list" id="connList">
+                    <p class="status-message">Loading connections...</p>
+                </div>
+            </section>
+
+            <div class="side-cards">
+                <section class="card quick-call-card">
+                    <h2>
+                        <i class="fa-solid fa-video"></i>
+                        Direct Call
+                    </h2>
+
+                    <p class="muted" style="font-size:.9rem;">
+                        Start a call by entering a MissVoice ID:
+                    </p>
+
+                    <input type="text"
+                           id="directCallId"
+                           placeholder="e.g. @priya_9135"
+                           aria-label="MissVoice ID to call">
+
+                    <button class="btn-call" id="callNowBtn" type="button">
+                        <i class="fa-solid fa-phone"></i>
+                        Call Now
+                    </button>
+
+                    <p class="muted" id="callMessage"
+                       role="status" style="font-size:.85rem;"></p>
+                </section>
+
+                <section class="card">
+                    <h2>
+                        <i class="fa-solid fa-shield-halved"></i>
+                        Privacy Status
+                    </h2>
+
+                    <p class="privacy-text">
+                        <i class="fa-solid fa-circle-check"></i>
+                        No phone number linked.
+                        <br>
+                        <i class="fa-solid fa-circle-check"></i>
+                        Sign processing remains off until enabled.
+                    </p>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (() => {
+            'use strict';
+
+            const myId = localStorage.getItem('missvoice_id');
+            const myName = localStorage.getItem('name');
+
+            const nameElement = document.getElementById('userName');
+            const tagElement = document.getElementById('userTag');
+            const avatarElement = document.getElementById('userAvatar');
+            const connList = document.getElementById('connList');
+            const directCallInput = document.getElementById('directCallId');
+            const callMessage = document.getElementById('callMessage');
+
+            // Require a locally saved session.
+            if (!myId) {
+                window.location.replace('login.html');
+                return;
+            }
+
+            // Update profile elements safely.
+            if (nameElement) {
+                nameElement.textContent = myName || 'User';
+            }
+
+            if (tagElement) {
+                tagElement.textContent =
+                    myId.startsWith('@') ? myId : '@' + myId;
+            }
+
+            if (avatarElement) {
+                avatarElement.textContent =
+                    (myName || 'U').trim().charAt(0).toUpperCase() || 'U';
+            }
+
+            // Do not leave an endless loading message.
+            if (connList) {
+                connList.replaceChildren();
+
+                const message = document.createElement('p');
+                message.className = 'status-message';
+                message.textContent =
+                    'Connection data has not been linked to this dashboard yet. ' +
+                    'Use Search User to find people.';
+
+                connList.appendChild(message);
+            }
+
+            // Direct Call navigation.
+            function openCall() {
+                const peer = directCallInput
+                    ? directCallInput.value.trim().replace(/^@/, '')
+                    : '';
+
+                if (!peer) {
+                    if (callMessage) {
+                        callMessage.textContent =
+                            'Enter a MissVoice ID first.';
+                    }
+                    return;
+                }
+
+                const currentId = myId.replace(/^@/, '');
+
+                if (peer.toLowerCase() === currentId.toLowerCase()) {
+                    if (callMessage) {
+                        callMessage.textContent =
+                            'You cannot call your own ID.';
+                    }
+                    return;
+                }
+
+                window.location.href =
+                    'videocall.html?peer=' + encodeURIComponent(peer);
+            }
+
+            const callButton = document.getElementById('callNowBtn');
+
+            if (callButton) {
+                callButton.addEventListener('click', openCall);
+            }
+
+            if (directCallInput) {
+                directCallInput.addEventListener('keydown', event => {
+                    if (event.key === 'Enter') {
+                        openCall();
+                    }
+                });
+            }
+
+            // Search by MissVoice ID.
+            const searchInput =
+                document.getElementById('dashboardSearch');
+
+            if (searchInput) {
+                searchInput.addEventListener('keydown', event => {
+                    if (event.key === 'Enter') {
+                        const query = searchInput.value.trim();
+
+                        if (query) {
+                            window.location.href =
+                                'search.html?q=' + encodeURIComponent(query);
+                        }
+                    }
+                });
+            }
+
+            // Log out of the locally saved session.
+            const logoutLink = document.getElementById('logoutLink');
+
+            if (logoutLink) {
+                logoutLink.addEventListener('click', event => {
+                    event.preventDefault();
+                    localStorage.clear();
+                    window.location.href = 'login.html';
+                });
+            }
+        })();
+    </script>
+    <script src="js/layout.js"></script>
+</body>
+</html>

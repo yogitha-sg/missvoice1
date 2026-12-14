@@ -1,0 +1,287 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Connections | MissVoice</title>
+
+<link rel="stylesheet"
+ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="css/theme.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#0b0d14;color:#f5f5f7;min-height:100vh}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:230px;background:#121521;padding:28px 18px;border-right:1px solid #252a3b}
+.logo{font-size:23px;font-weight:bold;color:#a78bfa;margin-bottom:35px}
+.logo span{color:#fff}
+.nav a{display:block;text-decoration:none;color:#aab0c5;padding:14px 12px;border-radius:9px;margin-bottom:8px}
+.nav a:hover,.nav a.active{background:#29223f;color:#c4b5fd}
+.nav i{width:25px}
+.main{flex:1;padding:35px;min-width:0}
+h1{font-size:28px;margin-bottom:9px}
+.subtitle{color:#9ca3b8;margin-bottom:28px;line-height:1.5}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px}
+.tab{border:1px solid #303448;background:#151927;color:#cbd0df;padding:11px 16px;border-radius:9px;cursor:pointer}
+.tab.active{background:#7652d5;color:white;border-color:#7652d5}
+.panel{background:#121521;border:1px solid #292e40;border-radius:14px;padding:22px;max-width:850px}
+.panel h2{font-size:19px;margin-bottom:18px}
+.list{display:grid;gap:12px}
+.person{display:flex;align-items:center;gap:13px;padding:15px;background:#191d2b;border:1px solid #292e40;border-radius:11px;flex-wrap:wrap}
+.avatar{width:45px;height:45px;display:grid;place-items:center;background:#30264b;color:#c4b5fd;border-radius:50%;font-size:19px}
+.details{flex:1;min-width:130px}
+.details strong{display:block;margin-bottom:5px;overflow-wrap:anywhere}
+.details small{color:#9ca3b8}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;border-radius:7px;padding:9px 12px;cursor:pointer;font-weight:600}
+.primary{background:#7652d5;color:white}
+.secondary{background:#292e40;color:#e5e7eb}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.message{padding:16px;color:#aab0c5;line-height:1.5}
+.status{margin-bottom:16px;color:#c4b5fd;font-size:14px}
+@media(max-width:700px){
+ .layout{display:block}
+ .sidebar{width:100%;padding:16px}
+ .logo{margin-bottom:14px}
+ .nav{display:flex;gap:5px;overflow-x:auto}
+ .nav a{white-space:nowrap;margin:0;padding:10px}
+ .main{padding:22px 15px}
+}
+</style>
+</head>
+
+<body>
+<div class="layout">
+  <aside class="sidebar"></aside>
+
+  <main class="main">
+    <h1>Connections</h1>
+    <p class="subtitle">Manage your MissVoice connection requests and people you have connected with.</p>
+    <div id="status" class="status">Checking your account...</div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="incoming">Received</button>
+      <button class="tab" data-tab="sent">Sent</button>
+      <button class="tab" data-tab="accepted">My Connections</button>
+    </div>
+
+    <section class="panel">
+      <h2 id="sectionTitle">Received Requests</h2>
+      <div id="peopleList" class="list">
+        <div class="message">Loading connections...</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBGOus9rpU4WzOyotI4AvZTbrI57yrVQDM",
+  authDomain: "miss-voice-5-0.firebaseapp.com",
+  projectId: "miss-voice-5-0",
+  storageBucket: "miss-voice-5-0.firebasestorage.app",
+  messagingSenderId: "148003096506",
+  appId: "1:148003096506:web:69baaee4c82b29342a7f83",
+  measurementId: "G-4BV1ME94XX"
+};
+
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+const statusBox = document.getElementById("status");
+const peopleList = document.getElementById("peopleList");
+const sectionTitle = document.getElementById("sectionTitle");
+
+let currentUser = null;
+let activeTab = "incoming";
+let requestCache = [];
+
+const titles = {
+  incoming: "Received Requests",
+  sent: "Sent Requests",
+  accepted: "My Connections"
+};
+
+function escapeHTML(value) {
+  return String(value || "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+function showMessage(message) {
+  peopleList.innerHTML = `<div class="message">${escapeHTML(message)}</div>`;
+}
+
+async function loadConnections() {
+  if (!currentUser) return;
+
+  showMessage("Loading...");
+  statusBox.textContent = "";
+
+  try {
+    const snapshot = await db.collection("connections").get();
+
+    requestCache = snapshot.docs
+      .map(doc => ({ id: doc.id, ...doc.data() }))
+      .filter(item =>
+        item.requester_uid === currentUser.uid ||
+        item.recipient_uid === currentUser.uid
+      );
+
+    renderConnections();
+  } catch (error) {
+    console.error("Connection loading error:", error);
+    showMessage("Could not load connections. Check your Firestore rules and try again.");
+    statusBox.textContent = error.message || "Firestore permission error.";
+  }
+}
+
+function renderConnections() {
+  sectionTitle.textContent = titles[activeTab];
+
+  const filtered = requestCache.filter(item => {
+    if (activeTab === "incoming") {
+      return item.recipient_uid === currentUser.uid &&
+             item.status === "pending";
+    }
+
+    if (activeTab === "sent") {
+      return item.requester_uid === currentUser.uid &&
+             item.status === "pending";
+    }
+
+    return item.status === "accepted" &&
+      (item.requester_uid === currentUser.uid ||
+       item.recipient_uid === currentUser.uid);
+  });
+
+  if (!filtered.length) {
+    const messages = {
+      incoming: "You have no incoming connection requests.",
+      sent: "You have no pending sent requests.",
+      accepted: "You have no connections yet."
+    };
+    showMessage(messages[activeTab]);
+    return;
+  }
+
+  peopleList.innerHTML = filtered.map(item => {
+    const isIncoming = item.recipient_uid === currentUser.uid;
+    const otherUid = isIncoming ? item.requester_uid : item.recipient_uid;
+    const personName = item[isIncoming ? "requester_name" : "recipient_name"] ||
+                       item[isIncoming ? "requester_id" : "recipient_id"] ||
+                       "MissVoice User";
+    const personId = item[isIncoming ? "requester_id" : "recipient_id"] || "";
+
+    let actions = "";
+
+    if (activeTab === "incoming") {
+      actions = `
+        <button class="btn primary" data-action="accept" data-id="${escapeHTML(item.id)}">Accept</button>
+        <button class="btn secondary" data-action="decline" data-id="${escapeHTML(item.id)}">Decline</button>`;
+    } else if (activeTab === "accepted") {
+      actions = `
+        <button class="btn primary" data-action="message" data-uid="${escapeHTML(otherUid)}">Message</button>`;
+    } else {
+      actions = `<span style="color:#c4b5fd;font-size:13px">Pending</span>`;
+    }
+
+    return `
+      <article class="person">
+        <div class="avatar"><i class="fa-solid fa-user"></i></div>
+        <div class="details">
+          <strong>${escapeHTML(personName)}</strong>
+          <small>${personId ? "@" + escapeHTML(personId) : "MissVoice member"}</small>
+        </div>
+        <div class="actions">${actions}</div>
+      </article>`;
+  }).join("");
+}
+
+async function updateRequest(requestId, newStatus) {
+  const request = requestCache.find(item => item.id === requestId);
+  if (!request || request.recipient_uid !== currentUser.uid) return;
+
+  try {
+    await db.collection("connections").doc(requestId).update({
+      status: newStatus,
+      updated_at: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    statusBox.textContent = newStatus === "accepted"
+      ? "Connection request accepted."
+      : "Connection request declined.";
+
+    await loadConnections();
+  } catch (error) {
+    console.error(error);
+    statusBox.textContent = "Could not update the request. Check Firestore rules.";
+  }
+}
+
+peopleList.addEventListener("click", async event => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
+
+  const action = button.dataset.action;
+  button.disabled = true;
+
+  if (action === "accept") {
+    await updateRequest(button.dataset.id, "accepted");
+  } else if (action === "decline") {
+    await updateRequest(button.dataset.id, "declined");
+  } else if (action === "message") {
+    // Chat routing depends on the existing chat.html implementation.
+    statusBox.textContent = "Open Messages to continue your conversation.";
+    window.location.href = "chat.html";
+  }
+
+  button.disabled = false;
+});
+
+document.querySelectorAll(".tab").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(tab => tab.classList.remove("active"));
+    button.classList.add("active");
+    activeTab = button.dataset.tab;
+    renderConnections();
+  });
+});
+
+auth.onAuthStateChanged(async user => {
+  if (!user) {
+    window.location.replace("login.html");
+    return;
+  }
+
+  currentUser = user;
+  statusBox.textContent = "Signed in";
+  await loadConnections();
+});
+
+document.getElementById("logoutBtn").addEventListener("click", async event => {
+  event.preventDefault();
+
+  try {
+    await auth.signOut();
+    localStorage.removeItem("missvoice_user");
+    window.location.replace("login.html");
+  } catch (error) {
+    statusBox.textContent = "Logout failed. Please try again.";
+  }
+});
+</script>
+<script src="js/layout.js"></script>
+</body>
+</html>

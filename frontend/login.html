@@ -1,0 +1,237 @@
+﻿
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MissVoice | Login</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      padding: 20px; background: #080d18; color: #f1f5f9;
+      font-family: Arial, sans-serif;
+    }
+    .card {
+      width: 100%; max-width: 420px; padding: 32px;
+      border: 1px solid #263449; border-radius: 18px;
+      background: #111a2a; box-shadow: 0 18px 50px #0005;
+    }
+    .logo { text-align: center; color: #38bdf8; font-size: 26px; font-weight: 800; }
+    .subtitle { text-align: center; color: #94a3b8; margin: 12px 0 26px; }
+    label { display: block; margin: 17px 0 7px; font-size: 14px; }
+    input {
+      width: 100%; padding: 12px; border-radius: 9px;
+      border: 1px solid #334155; background: #0b1220;
+      color: white; outline: none;
+    }
+    input:focus { border-color: #38bdf8; }
+    button {
+      width: 100%; margin-top: 22px; padding: 13px;
+      border: 0; border-radius: 9px; background: #0284c7;
+      color: white; font-weight: 700; cursor: pointer;
+    }
+    button:disabled { opacity: .6; cursor: wait; }
+    .secondary {
+      width: auto; margin: 8px 0 0; padding: 0;
+      background: transparent; color: #38bdf8; font-weight: 400;
+    }
+    .alert { display: none; padding: 12px; border-radius: 8px; margin-top: 14px; font-size: 14px; overflow-wrap: anywhere; }
+    .error { background: #451a1a; color: #fecaca; }
+    .success { background: #123b2a; color: #bbf7d0; }
+    .footer { text-align: center; margin-top: 24px; color: #94a3b8; font-size: 14px; }
+    a { color: #38bdf8; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="logo"><i class="fa-solid fa-hands-asl-interpreting"></i> MISSVOICE</div>
+    <p class="subtitle">Sign in to your account</p>
+
+    <div id="errorAlert" class="alert error" role="alert"></div>
+    <div id="successAlert" class="alert success" role="status"></div>
+
+    <form id="loginForm">
+      <label for="identity">Email address or MissVoice ID</label>
+      <input id="identity" type="text" placeholder="name@example.com or @your_id"
+             autocomplete="username" required>
+
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password"
+             required>
+
+      <button id="loginBtn" type="submit">
+        <i class="fa-solid fa-right-to-bracket"></i> Sign In
+      </button>
+    </form>
+
+    <button type="button" class="secondary" id="forgotBtn">Forgot password?</button>
+
+    <div class="footer">
+      Don't have an account? <a href="signup.html">Create account</a>
+    </div>
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBGOus9rpU4WzOyotI4AvZTbrI57yrVQDM",
+      authDomain: "miss-voice-5-0.firebaseapp.com",
+      projectId: "miss-voice-5-0",
+      storageBucket: "miss-voice-5-0.firebasestorage.app",
+      messagingSenderId: "148003096506",
+      appId: "1:148003096506:web:69baaee4c82b29342a7f83",
+      measurementId: "G-4BV1ME94XX"
+    };
+
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    const form = document.getElementById("loginForm");
+    const identityInput = document.getElementById("identity");
+    const passwordInput = document.getElementById("password");
+    const loginBtn = document.getElementById("loginBtn");
+    const errorBox = document.getElementById("errorAlert");
+    const successBox = document.getElementById("successAlert");
+    const forgotBtn = document.getElementById("forgotBtn");
+
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.style.display = "block";
+      successBox.style.display = "none";
+    }
+
+    function showSuccess(message) {
+      successBox.textContent = message;
+      successBox.style.display = "block";
+      errorBox.style.display = "none";
+    }
+
+    function friendlyError(error) {
+      console.error("Login error:", error.code, error.message);
+
+      if (error.code === "auth/invalid-credential" ||
+          error.code === "auth/wrong-password" ||
+          error.code === "auth/user-not-found")
+        return "Incorrect email/ID or password.";
+      if (error.code === "auth/too-many-requests")
+        return "Too many attempts. Please wait and try again.";
+      if (error.code === "auth/network-request-failed")
+        return "Network error. Check your internet connection.";
+      if (error.code === "permission-denied" ||
+          (error.message || "").includes("Missing or insufficient permissions"))
+        return "Firestore access denied. Check your published rules.";
+      return error.message || "Unable to sign in. Please try again.";
+    }
+
+    async function resolveEmail(identity) {
+      if (identity.includes("@") && identity.includes(".")) {
+        return identity.toLowerCase();
+      }
+
+      const id = identity.replace(/^@+/, "").toLowerCase();
+
+      if (!/^[a-z0-9_]{3,30}$/.test(id)) {
+        throw new Error("Enter a valid email address or MissVoice ID.");
+      }
+
+      const usernameDoc = await db.collection("usernames").doc(id).get();
+
+      if (!usernameDoc.exists || !usernameDoc.data().uid) {
+        throw new Error("MissVoice ID not found.");
+      }
+
+      const userDoc = await db.collection("users")
+        .doc(usernameDoc.data().uid).get();
+
+      if (!userDoc.exists || !userDoc.data().email) {
+        throw new Error("Account details not found. Please contact support.");
+      }
+
+      return userDoc.data().email;
+    }
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      errorBox.style.display = "none";
+      successBox.style.display = "none";
+      loginBtn.disabled = true;
+      loginBtn.textContent = "Signing in...";
+
+      try {
+        const identity = identityInput.value.trim();
+        const password = passwordInput.value;
+        const email = await resolveEmail(identity);
+
+        const credential = await auth.signInWithEmailAndPassword(email, password);
+        const user = credential.user;
+
+        await user.reload();
+
+    
+
+        const userDoc = await db.collection("users").doc(user.uid).get();
+
+        if (!userDoc.exists) {
+          await auth.signOut();
+          showError("Your profile was not found. Please contact support.");
+          return;
+        }
+
+        const profile = userDoc.data();
+        await db.collection("users").doc(user.uid).update({
+          last_login: firebase.firestore.FieldValue.serverTimestamp(),
+          is_online: true,
+          email_verified: true
+        });
+
+        localStorage.setItem("missvoice_id", profile.missvoice_id || "");
+        localStorage.setItem("name", profile.name || user.displayName || "");
+        localStorage.setItem("user_email", user.email || "");
+        localStorage.setItem("user_uid", user.uid);
+
+        window.location.href = "dashboard.html";
+      } catch (error) {
+        showError(friendlyError(error));
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Sign In';
+      }
+    });
+
+    forgotBtn.addEventListener("click", async () => {
+      errorBox.style.display = "none";
+      successBox.style.display = "none";
+
+      const identity = identityInput.value.trim();
+
+      if (!identity) {
+        showError("Enter your email address first to reset your password.");
+        return;
+      }
+
+      try {
+        const email = await resolveEmail(identity);
+        await auth.sendPasswordResetEmail(email);
+        showSuccess("If this account can receive reset emails, instructions have been sent to " + email + ".");
+      } catch (error) {
+        showError(friendlyError(error));
+      }
+    });
+
+    auth.onAuthStateChanged(user => {
+      if (user && user.emailVerified) {
+        // Avoid redirecting during a login attempt.
+        if (sessionStorage.getItem("login_redirecting") === "1") return;
+      }
+    });
+  </script>
+</body>
+</html>
